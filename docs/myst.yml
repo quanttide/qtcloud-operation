@@ -1,0 +1,25 @@
+version: 1
+project:
+  title: 量潮产品运营云
+  description: 运营云：lite 交付物料，studio 摆内容、活动与用户
+  authors:
+    - name: 量潮科技
+  license: CC-BY-4.0
+  toc:
+    - file: index.md
+    - title: 介绍
+      children:
+        - file: intro/index.md
+    - title: 用户指南
+      children:
+        - file: user-guide/index.md
+    - title: 开发者指南
+      children:
+        - file: dev-guide/index.md
+    - title: API 参考
+      children:
+        - file: api-references/index.md
+site:
+  template: book-theme
+  options:
+    folders: true
