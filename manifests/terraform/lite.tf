@@ -21,4 +21,7 @@ resource "alicloud_oss_bucket_public_access_block" "lite" {
 resource "alicloud_oss_bucket_acl" "lite" {
   bucket = alicloud_oss_bucket.lite.bucket
   acl    = "public-read"
+
+  # 必须在关闭「阻止公共访问」之后再设公共读，否则首次创建桶时报 403
+  depends_on = [alicloud_oss_bucket_public_access_block.lite]
 }

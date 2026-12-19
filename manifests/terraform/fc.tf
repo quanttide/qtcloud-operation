@@ -37,10 +37,13 @@ resource "alicloud_fcv3_function" "this" {
     port  = 8080
   }
 
-  # provider 运行时：反馈走核心 storage 的 file 驱动（暂不接持久层桶，接 OSS 再改）
+  # 反馈走核心 storage 的 OSS 驱动（私有桶，长期存储，不随 FC 实例回收丢失）
   environment_variables = {
-    QTCLOUD_OPERATION_STORAGE      = "file"
-    QTCLOUD_OPERATION_DATA_DIR     = "/tmp/qtcloud-operation"
+    QTCLOUD_OPERATION_STORAGE      = "oss"
+    QTCLOUD_OSS_BUCKET             = alicloud_oss_bucket.provider_data.bucket
+    QTCLOUD_OSS_ENDPOINT           = var.oss_endpoint
+    QTCLOUD_OSS_ACCESS_KEY_ID      = var.oss_access_key_id
+    QTCLOUD_OSS_ACCESS_KEY_SECRET  = var.oss_access_key_secret
     QTCLOUD_OPERATION_API_BASE_URL = "https://api.quanttide.com"
   }
 
@@ -60,4 +63,9 @@ resource "alicloud_fcv3_trigger" "http" {
     authType = "anonymous"
     methods  = ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"]
   })
+}
+
+# 反馈数据桶（私有）：Feedback 长期存储，不随 FC 实例回收丢失
+resource "alicloud_oss_bucket" "provider_data" {
+  bucket = "qtcloud-operation-provider"
 }

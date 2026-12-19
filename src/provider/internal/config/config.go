@@ -9,10 +9,16 @@ import (
 // Config 是服务端全部配置。
 type Config struct {
 	ListenAddr string // 监听地址，默认 ":8080"
-	Driver     string // 持久层驱动：file（默认）
-	DataDir    string // file 驱动的数据目录
+	Driver     string // 持久层驱动：file（本地）| oss（生产）
+	DataDir    string // file 驱动的数据目录（默认 ./data，不用临时目录）
 	APIBaseURL string // API 网关基址，派生写入面鉴权上游 qtcloud-auth
 	AuthOff    bool   // 关闭账号系统（仅本地联调，QTCLOUD_OPERATION_AUTH=off）
+
+	// OSS 配置（Driver=oss 时必填，QTCLOUD_OSS_* 前缀，对齐 qtcloud-crowd）
+	OSSEndpoint        string
+	OSSBucket          string
+	OSSAccessKeyID     string
+	OSSAccessKeySecret string
 }
 
 // AuthBase 是身份云上游基址（qtcloud-auth，写入面鉴权用）。
@@ -22,10 +28,14 @@ func (c *Config) AuthBase() string { return identity.AuthBaseURL(c.APIBaseURL) }
 func Load() *Config {
 	env := coreconfig.OS()
 	return &Config{
-		ListenAddr: env.String("LISTEN_ADDR", ":8080"),
-		Driver:     env.String("QTCLOUD_OPERATION_STORAGE", "file"),
-		DataDir:    env.String("QTCLOUD_OPERATION_DATA_DIR", "./data"),
-		APIBaseURL: env.BaseURL("QTCLOUD_OPERATION_API_BASE_URL", "https://api.quanttide.com"),
-		AuthOff:    env.String("QTCLOUD_OPERATION_AUTH", "on") == "off",
+		ListenAddr:         env.String("LISTEN_ADDR", ":8080"),
+		Driver:             env.String("QTCLOUD_OPERATION_STORAGE", "file"),
+		DataDir:            env.String("QTCLOUD_OPERATION_DATA_DIR", "./data"),
+		APIBaseURL:         env.BaseURL("QTCLOUD_OPERATION_API_BASE_URL", "https://api.quanttide.com"),
+		AuthOff:            env.String("QTCLOUD_OPERATION_AUTH", "on") == "off",
+		OSSEndpoint:        env.String("QTCLOUD_OSS_ENDPOINT", ""),
+		OSSBucket:          env.String("QTCLOUD_OSS_BUCKET", ""),
+		OSSAccessKeyID:     env.String("QTCLOUD_OSS_ACCESS_KEY_ID", ""),
+		OSSAccessKeySecret: env.String("QTCLOUD_OSS_ACCESS_KEY_SECRET", ""),
 	}
 }

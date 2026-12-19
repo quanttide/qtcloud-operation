@@ -13,6 +13,7 @@ import (
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/server"
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
+	_ "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage/oss"
 
 	"github.com/quanttide/qtcloud-operation-provider/internal/config"
 	"github.com/quanttide/qtcloud-operation-provider/internal/handler"
@@ -23,7 +24,18 @@ import (
 func main() {
 	cfg := config.Load()
 
-	st, err := corestorage.New(corestorage.Config{Driver: cfg.Driver, Path: cfg.DataDir})
+	driver := cfg.Driver
+	path := cfg.DataDir
+	if driver == "oss" {
+		path = cfg.OSSBucket
+	}
+	st, err := corestorage.New(corestorage.Config{
+		Driver:          driver,
+		Path:            path,
+		Endpoint:        cfg.OSSEndpoint,
+		AccessKeyID:     cfg.OSSAccessKeyID,
+		AccessKeySecret: cfg.OSSAccessKeySecret,
+	})
 	if err != nil {
 		log.Fatalf("storage init: %v", err)
 	}

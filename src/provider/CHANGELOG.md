@@ -2,6 +2,13 @@
 
 每次 `provider/*` tag 对应一次发布。
 
+## [0.1.0-alpha.3] - 2026-12-19
+
+### 变更
+
+- 反馈数据改存 OSS（私有桶 `qtcloud-operation-provider`），不再用 FC 实例盘，也不落临时目录；容器回收后数据不丢。
+- Dockerfile 基础镜像对齐 Go 1.26，修复镜像构建 `go.mod requires go >= 1.26.4` 失败。
+
 ## [0.1.0-alpha.2] - 2026-12-19
 
 ### 新增
