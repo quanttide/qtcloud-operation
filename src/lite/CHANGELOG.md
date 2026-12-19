@@ -2,6 +2,12 @@
 
 每次 `lite/*` tag 对应一次发布。
 
+## [0.1.0-alpha.3] - 2026-12-19
+
+### 修复
+
+- 发布流水线补齐 provider 所必需的 OSS 变量（`TF_VAR_oss_access_key_id/secret`），修复 `terraform apply` 因缺变量退出。
+
 ## [0.1.0-alpha.2] - 2026-12-19
 
 ### 修复

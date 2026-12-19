@@ -56,6 +56,8 @@ jobs:
           ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
           ALICLOUD_REGION_ID: cn-hangzhou
           TF_VAR_image: unused
+          TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
         run: |
           terraform init -input=false \
             -backend-config="bucket=quanttide-terraform-state" \
