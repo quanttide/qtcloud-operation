@@ -10,4 +10,5 @@
 - lite 0.1.0-alpha.1：「反馈」「我的」两页，接 provider `GET /feedbacks`
 - cli 0.1.0-alpha.1：`feedback` 命令与 Markdown 批量 `upload`
 - 部署：provider 环境变量、`scripts/api-gateway/deploy.sh`、`deploy-lite.yml` 与 lite 发布桶
+- 部署：lite CDN 域名 `lite.operation.cloud.quanttide.com`（`cdn.tf`：CDN 源站 443 + 强制 HTTPS + 云解析 CNAME；发版后刷新 CDN 缓存）
 - 仓库初始化：六个 scope（docs + src 五个）与各自骨架、文档站、`manifests/`、`scripts/`、`tests/` 落位

@@ -1,7 +1,8 @@
 # 发布 lite：推送 lite/* tag（如 lite/v0.1.0-alpha.1）时构建 Vite 静态站，上传到 OSS 发布桶
-# （qtcloud-operation-lite，静态网站托管）。
+# （qtcloud-operation-lite，静态网站托管），并刷新 CDN 缓存。
 #
-# 前置：OSS 桶 qtcloud-operation-lite 已由 Terraform 建好（manifests/terraform/lite.tf）。
+# 前置：OSS 桶 qtcloud-operation-lite 与 CDN 域名 lite.operation.cloud.quanttide.com
+# 已由 Terraform 建好（manifests/terraform/lite.tf、cdn.tf）。
 #
 # 所需 GitHub secrets（org / repo 级）：
 #   - ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET：RAM 用户 AccessKey（OSS 上传）
@@ -20,6 +21,7 @@ concurrency:
 env:
   OSS_BUCKET: qtcloud-operation-lite
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
+  CDN_DOMAIN: lite.operation.cloud.quanttide.com
   VITE_QTCLOUD_OPERATION_API_BASE_URL: https://api.quanttide.com/qtcloud-operation
   VITE_QTCLOUD_AUTH_API_BASE_URL: https://api.quanttide.com/qtcloud-auth
 
@@ -66,7 +68,10 @@ jobs:
           terraform apply -input=false -auto-approve -no-color \
             -target=alicloud_oss_bucket.lite \
             -target=alicloud_oss_bucket_public_access_block.lite \
-            -target=alicloud_oss_bucket_acl.lite
+            -target=alicloud_oss_bucket_acl.lite \
+            -target=alicloud_cdn_domain_new.lite \
+            -target=alicloud_cdn_domain_config.lite_https_force \
+            -target=alicloud_alidns_record.lite
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0
@@ -89,3 +94,21 @@ jobs:
           cp dist/index.html dist/404.html
           ossutil cp dist/index.html oss://${{ env.OSS_BUCKET }}/index.html -f --meta "Cache-Control:no-cache"
           ossutil cp dist/404.html oss://${{ env.OSS_BUCKET }}/404.html -f --meta "Cache-Control:no-cache"
+
+      # 入口文件 no-cache 但 CDN 边缘仍可能缓存旧 HTML，发版后必须刷目录
+      - name: Refresh CDN
+        run: |
+          pip install aliyun-python-sdk-cdn
+          python -c "
+          from aliyunsdkcore.client import AcsClient
+          from aliyunsdkcdn.request.v20180510.RefreshObjectCachesRequest import RefreshObjectCachesRequest
+          import os
+          cli = AcsClient(os.environ['ALIYUN_ACCESS_KEY_ID'], os.environ['ALIYUN_ACCESS_KEY_SECRET'], 'cn-hangzhou')
+          req = RefreshObjectCachesRequest()
+          req.set_ObjectPath('https://${{ env.CDN_DOMAIN }}/')
+          req.set_ObjectType('Directory')
+          cli.do_action_with_exception(req)
+          "
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
