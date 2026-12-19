@@ -2,6 +2,13 @@
 
 每次 `provider/*` tag 对应一次发布。
 
+## [0.1.0-alpha.2] - 2026-12-19
+
+### 新增
+
+- Feedback 模型（`id` / `title` / `description` / `content` / `created_at` / `updated_at` / `created_by` / `updated_by`）与 CRUD API：`GET/POST /feedbacks`、`GET/PUT/DELETE /feedbacks/{id}`；读公开，写需管理员。
+- 按 provider 模板接入 quanttide-core（`server` / `httpx` / `config` / `repo` / `storage`）与 quanttide-auth（写入面经 `/userinfo` 核对 `role=admin`，审计字段记账号主体）。
+
 ## [0.1.0-alpha.1] - 2026-12-14
 
 ### 新增

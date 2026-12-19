@@ -37,6 +37,13 @@ resource "alicloud_fcv3_function" "this" {
     port  = 8080
   }
 
+  # provider 运行时：反馈走核心 storage 的 file 驱动（暂不接持久层桶，接 OSS 再改）
+  environment_variables = {
+    QTCLOUD_OPERATION_STORAGE      = "file"
+    QTCLOUD_OPERATION_DATA_DIR     = "/tmp/qtcloud-operation"
+    QTCLOUD_OPERATION_API_BASE_URL = "https://api.quanttide.com"
+  }
+
   tags = {
     project     = var.project
     environment = var.environment

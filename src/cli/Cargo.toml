@@ -1,6 +1,6 @@
 [package]
 name = "qtcloud-operation-cli"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 edition = "2021"
 description = "量潮产品运营命令行工具"
 authors = ["QuantTide <opensource@quanttide.com>"]
@@ -15,4 +15,6 @@ name = "qtcloud-operation"
 path = "src/main.rs"
 
 [dependencies]
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json"] }

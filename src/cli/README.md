@@ -4,4 +4,4 @@
 
 ## 现状
 
-骨架未起。命令按「仓里反复手动执行的步骤固化成命令」补，命名、退出码与 skills 内嵌走 CLI 初始化规则。
+`feedback` 子命令已起：`list` / `get` / `create` / `update` / `delete` / `upload --file <md>`；全局 `--api-base`、`--token`（`QTCLOUD_TOKEN`）。

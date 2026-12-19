@@ -4,4 +4,4 @@
 
 ## 现状
 
-骨架未起。上下文见 [AGENTS.md](AGENTS.md)。
+「反馈」页卡片展示标题与摘要、点开看正文；「我的」页用 qtcloud-auth 令牌取账号，只看本人反馈。数据接 provider `GET /feedbacks`。

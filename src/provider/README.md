@@ -4,4 +4,4 @@
 
 ## 现状
 
-骨架未起。定位按 provider 通例：Go 单个二进制，容器部署，只做资源存取与内容下发。
+Feedback CRUD（`GET/POST /feedbacks`、`GET/PUT/DELETE /feedbacks/{id}`）已接入 quanttide-core 模板与 quanttide-auth 账号系统：读公开，写需管理员。

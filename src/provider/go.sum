@@ -1,0 +1,4 @@
+github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.1 h1:j3SLuNBGxt3uMA/fNtYW6jeET+wm1APNRaYM2IdZ4Ug=
+github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.1/go.mod h1:ioPOUy4f4xQoQGHpeb77ptIEwkDTa4l9lRsXYeaudPU=
+github.com/quanttide/quanttide-core-toolkit/packages/go v0.1.0-alpha.5 h1:lfMCDC8jNZMSb8bLM5EHXnULvuxfzU39Szrs/ekReXY=
+github.com/quanttide/quanttide-core-toolkit/packages/go v0.1.0-alpha.5/go.mod h1:JNGjZ+1VcYo/7mjCt8YdLJZnpqMG/0a5/QFTqqbEvyg=

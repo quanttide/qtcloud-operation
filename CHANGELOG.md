@@ -6,4 +6,8 @@
 
 ### Added
 
+- provider 0.1.0-alpha.2：Feedback 模型与 CRUD API，按模板接入 quanttide-core 与 quanttide-auth
+- lite 0.1.0-alpha.1：「反馈」「我的」两页，接 provider `GET /feedbacks`
+- cli 0.1.0-alpha.1：`feedback` 命令与 Markdown 批量 `upload`
+- 部署：provider 环境变量、`scripts/api-gateway/deploy.sh`、`deploy-lite.yml` 与 lite 发布桶
 - 仓库初始化：六个 scope（docs + src 五个）与各自骨架、文档站、`manifests/`、`scripts/`、`tests/` 落位

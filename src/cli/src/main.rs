@@ -1,11 +1,48 @@
-use clap::Parser;
+use clap::{Parser, Subcommand};
 
-/// 量潮产品运营命令行工具
+use qtcloud_operation_cli::{api, commands};
+
+/// 量潮产品运营云 CLI（对齐 provider Feedback 模型）
 #[derive(Parser)]
 #[command(name = "qtcloud-operation", version, about)]
-struct Cli {}
+struct Cli {
+    /// Provider API 地址
+    #[arg(long, global = true, default_value = "http://localhost:8080")]
+    base_url: String,
+
+    /// 访问令牌（写入面鉴权用；也可用环境变量 QTCLOUD_TOKEN）
+    #[arg(long, global = true, env = "QTCLOUD_TOKEN")]
+    token: Option<String>,
+
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// 打印版本信息
+    Version,
+    /// 反馈管理
+    Feedback {
+        #[command(subcommand)]
+        cmd: commands::feedback::FeedbackCmd,
+    },
+}
 
 fn main() {
-    let _cli = Cli::parse();
-    println!("qtcloud-operation：命令清单待定，见 ROADMAP.md");
+    let cli = Cli::parse();
+    let api = api::ApiClient::new(&cli.base_url, cli.token);
+
+    let output = match cli.command {
+        Commands::Version => Ok(format!("qtcloud-operation {}", env!("CARGO_PKG_VERSION"))),
+        Commands::Feedback { cmd } => commands::feedback::run(&api, cmd),
+    };
+
+    match output {
+        Ok(text) => println!("{text}"),
+        Err(e) => {
+            eprintln!("错误：{e}");
+            std::process::exit(1);
+        }
+    }
 }
