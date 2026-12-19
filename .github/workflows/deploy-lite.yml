@@ -59,7 +59,7 @@ jobs:
         run: |
           terraform init -input=false \
             -backend-config="bucket=quanttide-terraform-state" \
-            -backend-config="key=qtcloud-operation/provider.tfstate" \
+            -backend-config="key=qtcloud-operation/lite.tfstate" \
             -backend-config="region=cn-hangzhou"
           terraform apply -input=false -auto-approve -no-color \
             -target=alicloud_oss_bucket.lite \
