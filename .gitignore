@@ -4,3 +4,5 @@ build/
 .dart_tool/
 target/
 data/
+__pycache__/
+.pytest_cache/

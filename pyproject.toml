@@ -1,0 +1,15 @@
+# apps/qtcloud-operation 的跨 scope 端到端测试工程。
+#
+# 只服务 tests/：pytest 起本地 provider（Go 二进制），再用 cli（Rust 二进制）走完整链路。
+# 规格示例从 docs/specification 现取，不在这里复制一份。
+
+[project]
+name = "qtcloud-operation-tests"
+version = "0.1.0"
+description = "量潮产品运营跨 scope 端到端测试"
+requires-python = ">=3.11"
+dependencies = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
