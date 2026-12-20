@@ -66,7 +66,9 @@ func auditStamp() string { return time.Now().In(auditZone).Format(time.RFC3339) 
 
 // createPayload 是新建反馈的请求体；id 与审计属性由服务端生成。
 type createPayload struct {
-	Content string `json:"content"`
+	Content  string `json:"content"`
+	Business string `json:"business"`
+	Product  string `json:"product"`
 }
 
 // Create POST /feedbacks：登录用户新建。
@@ -85,12 +87,16 @@ func (h *FeedbackHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := auditStamp()
-	created, err := h.store.Create(&quanttide_operation.Feedback{
-		Content:   in.Content,
-		CreatedBy: user.Sub,
-		UpdatedBy: user.Sub,
-		CreatedAt: now,
-		UpdatedAt: now,
+	created, err := h.store.Create(&storage.FeedbackRecord{
+		Feedback: quanttide_operation.Feedback{
+			Content:   in.Content,
+			CreatedBy: user.Sub,
+			UpdatedBy: user.Sub,
+			CreatedAt: now,
+			UpdatedAt: now,
+		},
+		Business: in.Business,
+		Product:  in.Product,
 	})
 	if err != nil {
 		writeStoreError(w, err)
@@ -101,7 +107,9 @@ func (h *FeedbackHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 // updatePayload 是局部更新补丁：只改出现的字段。
 type updatePayload struct {
-	Content *string `json:"content"`
+	Content  *string `json:"content"`
+	Business *string `json:"business"`
+	Product  *string `json:"product"`
 }
 
 // Update PUT /feedbacks/{id}：登录用户局部更新，仅限提交者本人。
@@ -123,6 +131,12 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Content != nil {
 		item.Content = *in.Content
+	}
+	if in.Business != nil {
+		item.Business = *in.Business
+	}
+	if in.Product != nil {
+		item.Product = *in.Product
 	}
 	if msg := validateContent(item.Content); msg != "" {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", msg)
@@ -170,7 +184,7 @@ func (h *FeedbackHandler) Delete(w http.ResponseWriter, r *http.Request) {
 //
 // 反馈是原话，除了提交者本人，谁都不该改写；账号系统关闭（本地联调）时
 // 建当人与当前用户都为空，两侧相等，联调路径不受影响。
-func owns(item *quanttide_operation.Feedback, user identity.User) bool {
+func owns(item *storage.FeedbackRecord, user identity.User) bool {
 	return item.CreatedBy == user.Sub
 }
 

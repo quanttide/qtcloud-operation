@@ -8,13 +8,13 @@ import (
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
-	quanttide_operation "github.com/quanttide/quanttide-operation-toolkit/packages/go/pkg"
 )
 
 // StoryHandler 提供用户故事的 CRUD：读公开；写需登录用户；改、删只限提交者本人。
 //
-// 实体直接复用产品运营标准库的 quanttide_operation.Story，请求体就是整条故事的
-// JSON（name / label / story / criteria），id 与审计属性由服务端生成。
+// 实体复用标准库的 quanttide_operation.Story，平台记录额外带 business / product 标记。
+// 请求体是一整条故事 JSON（name / label / story / criteria，可带 business / product），
+// id 与审计属性由服务端生成。
 type StoryHandler struct {
 	store   *storage.StoryStore
 	auth    *identity.Client
@@ -63,7 +63,7 @@ func (h *StoryHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var in quanttide_operation.Story
+	var in storage.StoryRecord
 	if err := decodeJSON(r, &in); err != nil {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", "请求体不是合法 JSON")
 		return
@@ -88,7 +88,8 @@ func (h *StoryHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 // Update PUT /stories/{id}：登录用户更新内容三键与验收，仅限提交者本人。
 //
-// 请求体同样是整条故事 JSON；id 与建档面保留，只替换 name / label / story / criteria。
+// 请求体同样是整条故事 JSON；id 与建档面保留，替换 name / label / story / criteria，
+// business / product 也按请求体刷新。
 func (h *StoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 	user, ok := requireUser(h.auth, h.authOff, w, r)
 	if !ok {
@@ -100,7 +101,7 @@ func (h *StoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 		writeStoryStoreError(w, err)
 		return
 	}
-	var in quanttide_operation.Story
+	var in storage.StoryRecord
 	if err := decodeJSON(r, &in); err != nil {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", "请求体不是合法 JSON")
 		return
@@ -113,6 +114,8 @@ func (h *StoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 	item.Label = in.Label
 	item.Story = in.Story
 	item.Criteria = in.Criteria
+	item.Business = in.Business
+	item.Product = in.Product
 	if err := item.Validate(); err != nil {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", err.Error())
 		return
@@ -152,7 +155,7 @@ func (h *StoryHandler) Delete(w http.ResponseWriter, r *http.Request) {
 }
 
 // ownsStory 判定当前用户是否是这条用户故事的提交者。
-func ownsStory(item *quanttide_operation.Story, user identity.User) bool {
+func ownsStory(item *storage.StoryRecord, user identity.User) bool {
 	return item.CreatedBy == user.Sub
 }
 

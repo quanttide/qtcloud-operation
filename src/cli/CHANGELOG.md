@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.5] - 2026-12-20
+
+### 新增
+
+- `feedback` / `story` 的 `create`、`update` 增加可选 `--business`、`--product`，写入平台层业务/产品标记。
+
 ## [0.1.0-beta.4] - 2026-12-20
 
 ### 变更

@@ -20,6 +20,12 @@ pub enum FeedbackCmd {
         /// 反馈原话（正文）
         #[arg(long)]
         content: String,
+        /// 业务标记（平台层元数据，可选）
+        #[arg(long)]
+        business: Option<String>,
+        /// 产品标记（平台层元数据，可选）
+        #[arg(long)]
+        product: Option<String>,
     },
     /// 局部更新反馈
     Update {
@@ -28,6 +34,12 @@ pub enum FeedbackCmd {
         /// 新的反馈原话
         #[arg(long)]
         content: Option<String>,
+        /// 业务标记
+        #[arg(long)]
+        business: Option<String>,
+        /// 产品标记
+        #[arg(long)]
+        product: Option<String>,
     },
     /// 删除反馈
     Delete {
@@ -65,18 +77,40 @@ pub fn run(api: &ApiClient, cmd: FeedbackCmd) -> Result<String, String> {
             }
             Ok(out)
         }
-        FeedbackCmd::Create { content } => {
-            let body = json!({ "content": content });
-            let v = api.post("feedbacks", &body)?;
+        FeedbackCmd::Create {
+            content,
+            business,
+            product,
+        } => {
+            let mut body = serde_json::Map::new();
+            body.insert("content".to_string(), json!(content));
+            if let Some(b) = business {
+                body.insert("business".to_string(), json!(b));
+            }
+            if let Some(p) = product {
+                body.insert("product".to_string(), json!(p));
+            }
+            let v = api.post("feedbacks", &serde_json::Value::Object(body))?;
             let f = into_feedback(&v)?;
             Ok(format!("已创建反馈 {}", f.id))
         }
-        FeedbackCmd::Update { id, content } => {
-            let mut body = json!({});
+        FeedbackCmd::Update {
+            id,
+            content,
+            business,
+            product,
+        } => {
+            let mut body = serde_json::Map::new();
             if let Some(c) = content {
-                body["content"] = json!(c);
+                body.insert("content".to_string(), json!(c));
             }
-            let v = api.put(&format!("feedbacks/{id}"), &body)?;
+            if let Some(b) = business {
+                body.insert("business".to_string(), json!(b));
+            }
+            if let Some(p) = product {
+                body.insert("product".to_string(), json!(p));
+            }
+            let v = api.put(&format!("feedbacks/{id}"), &serde_json::Value::Object(body))?;
             let f = into_feedback(&v)?;
             Ok(format!("已更新反馈 {}", f.id))
         }
