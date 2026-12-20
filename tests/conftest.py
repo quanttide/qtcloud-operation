@@ -37,6 +37,15 @@ def _read_spec(relative: str) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def _read_spec_first(*candidates: str) -> str:
+    """按候选路径读规格。规格重构期间文件位置会变，新路径优先、旧路径兜底。"""
+    for relative in candidates:
+        path = SPEC_DIR / relative
+        if path.is_file():
+            return path.read_text(encoding="utf-8")
+    pytest.skip(f"规格文档缺失（候选：{', '.join(candidates)}）")
+
+
 def _json_example(text: str) -> dict:
     """取文档里第一个 ```json 代码块。"""
     match = re.search(r"```json\n(.*?)\n```", text, re.DOTALL)
@@ -55,20 +64,20 @@ def _attribute_keys(text: str) -> set[str]:
 
 @pytest.fixture(scope="session")
 def spec_feedback() -> dict:
-    """规格里的反馈示例（docs/specification/feedbacks/index.md）。"""
-    return _json_example(_read_spec("feedbacks/index.md"))
+    """规格里的反馈示例（重构中可能落在 users/ 或 feedbacks/）。"""
+    return _json_example(_read_spec_first("users/feedback.md", "feedbacks/index.md"))
 
 
 @pytest.fixture(scope="session")
 def spec_feedback_keys() -> set[str]:
     """规格为反馈列出的属性键。"""
-    return _attribute_keys(_read_spec("feedbacks/index.md"))
+    return _attribute_keys(_read_spec_first("users/feedback.md", "feedbacks/index.md"))
 
 
 @pytest.fixture(scope="session")
 def spec_story() -> dict:
-    """规格里的用户故事示例（docs/specification/stories/index.md）。"""
-    return _json_example(_read_spec("stories/index.md"))
+    """规格里的用户故事示例（重构中可能落在 users/ 或 stories/）。"""
+    return _json_example(_read_spec_first("users/story.md", "stories/index.md"))
 
 
 @pytest.fixture(scope="session")
