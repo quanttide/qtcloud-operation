@@ -4,9 +4,15 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.7] - 2026-12-21
+
+### 新增
+
+- `relation` 子命令：`list`／`get`／`create`（`--feedback`、`--story`）／`delete`，对齐标准库 `quanttide_operation::FeedbackToStory`；没有 `update`，改哪一头都等于断一条连一条。
+
 ### 变更
 
-- 标准库 `quanttide-operation` 升到 0.1.2：新增 `FeedbackToStory` 关联模型，反馈与故事不再靠同名配对。本版 CLI 仍只读写反馈与故事，行为不变。
+- 标准库 `quanttide-operation` 升到 0.1.2（新增反馈—用户故事关联模型）。
 
 ## [0.1.0-beta.6] - 2026-12-20
 

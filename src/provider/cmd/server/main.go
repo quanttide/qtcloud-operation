@@ -49,8 +49,11 @@ func main() {
 		auth = identity.New(cfg.AuthBase())
 	}
 
-	fh := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), auth, cfg.AuthOff)
-	sh := handler.NewStoryHandler(storage.NewStoryStore(st), auth, cfg.AuthOff)
+	feedbackStore := storage.NewFeedbackStore(st)
+	storyStore := storage.NewStoryStore(st)
+	fh := handler.NewFeedbackHandler(feedbackStore, auth, cfg.AuthOff)
+	sh := handler.NewStoryHandler(storyStore, auth, cfg.AuthOff)
+	rh := handler.NewRelationHandler(storage.NewRelationStore(st), feedbackStore, storyStore, auth, cfg.AuthOff)
 
 	app := server.New()
 	cors := httpx.CORS{} // 来源为空时回显任意 Origin（lite 与服务不同源）
@@ -66,6 +69,7 @@ func main() {
 	})
 	fh.Register(app.Mux)
 	sh.Register(app.Mux)
+	rh.Register(app.Mux)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

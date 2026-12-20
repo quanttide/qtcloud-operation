@@ -36,6 +36,11 @@ enum Commands {
         #[command(subcommand)]
         cmd: commands::story::StoryCmd,
     },
+    /// 反馈—用户故事关联管理
+    Relation {
+        #[command(subcommand)]
+        cmd: commands::relation::RelationCmd,
+    },
 }
 
 fn main() {
@@ -47,6 +52,7 @@ fn main() {
         Commands::Version => Ok(format!("qtcloud-operation {}", env!("CARGO_PKG_VERSION"))),
         Commands::Feedback { cmd } => commands::feedback::run(&api, cmd),
         Commands::Story { cmd } => commands::story::run(&api, cmd),
+        Commands::Relation { cmd } => commands::relation::run(&api, cmd),
     };
 
     match output {

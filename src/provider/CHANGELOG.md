@@ -4,9 +4,15 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.5] - 2026-12-21
+
+### 新增
+
+- 反馈—用户故事关联：`/relations` 与 `/relations/{id}`（读公开；建需登录用户；删限建立者本人）。实体复用标准库 `quanttide_operation.FeedbackToStory`，只存两端引用与审计四键。建时校验两头已建档、同一对只连一次（重复返回 409 `duplicate_relation`）；断了不删两头。没有 PUT：改哪一头都等于断一条连一条，由删除再建立完成。
+
 ### 变更
 
-- 标准库升到 `quanttide-operation-toolkit` v0.1.2：模型注释与规格路径对齐 `users/`，包内新增反馈—用户故事关联模型 `FeedbackToStory`。本版未接关联接口，接口行为与数据不变。
+- 标准库升到 `quanttide-operation-toolkit` v0.1.2：新增反馈—用户故事关联模型，模型注释与规格路径对齐 `users/`。
 
 ## [0.1.0-beta.4] - 2026-12-20
 

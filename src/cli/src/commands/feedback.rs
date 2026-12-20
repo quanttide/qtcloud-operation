@@ -131,24 +131,7 @@ pub fn run(api: &ApiClient, cmd: FeedbackCmd) -> Result<String, String> {
 
 /// 审计信息合成一行：只列有值的键，存量记录未回填时不显示占位。
 fn audit_line(f: &Feedback) -> Option<String> {
-    let mut parts: Vec<String> = Vec::new();
-    if !f.created_by.is_empty() {
-        parts.push(format!("建档人 {}", f.created_by));
-    }
-    if !f.created_at.is_empty() {
-        parts.push(format!("建档 {}", f.created_at));
-    }
-    if !f.updated_by.is_empty() {
-        parts.push(format!("更新人 {}", f.updated_by));
-    }
-    if !f.updated_at.is_empty() {
-        parts.push(format!("更新 {}", f.updated_at));
-    }
-    if parts.is_empty() {
-        None
-    } else {
-        Some(parts.join(" · "))
-    }
+    super::audit_line(&f.created_by, &f.created_at, &f.updated_by, &f.updated_at)
 }
 
 /// 取正文首个非空行并截断，供列表展示。

@@ -6,6 +6,8 @@
 
 ### Added
 
+- provider `0.1.0-beta.5`、cli `0.1.0-beta.7`：反馈—用户故事关联落地。provider 加 `/relations`（读公开、建需登录、删限建立者，建时校验两头已建档与同一对只连一次，没有 PUT），cli 加 `relation` 子命令；网关补 `/qtcloud-operation/relations` 读写四路径
+
 - provider `0.1.0-beta.4`、cli `0.1.0-beta.6`（固定 beta，不升稳定版）：反馈与用户故事 CRUD、审计属性、改删限提交者本人、平台层业务/产品标记与列表展示（provider、cli）、反馈与故事命令、默认直达生产网关并复用 `qtcloud-auth` 登录态（cli）；新增 pytest 端到端测试验证 cli 访问 provider
 
 - provider 0.1.0-alpha.2：Feedback 模型与 CRUD API，按模板接入 quanttide-core 与 quanttide-auth
@@ -19,7 +21,7 @@
 
 ### Changed
 
-- 产品运营标准库升到 v0.1.2（Go 的 `quanttide-operation-toolkit/packages/go` v0.1.2、Rust 的 `quanttide-operation` 0.1.2）：包内新增反馈—用户故事关联模型 `FeedbackToStory`，规格路径迁入 `users/`；provider 与 cli 未接关联接口，行为不变
+- 产品运营标准库升到 v0.1.2（Go 的 `quanttide-operation-toolkit/packages/go` v0.1.2、Rust 的 `quanttide-operation` 0.1.2）：包内新增反馈—用户故事关联模型 `FeedbackToStory`，规格路径迁入 `users/`
 
 ### Fixed
 

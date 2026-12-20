@@ -6,7 +6,7 @@
 #   export ALIYUN_ACCESS_KEY_SECRET=...
 #   QTCLOUD_OPERATION_FC=https://<fc-fn>.<region>.fcapp.run bash scripts/api-gateway/deploy.sh
 #
-# 对外路径统一为 /qtcloud-operation/{feedbacks,healthz}，provider 后端为 /{feedbacks,healthz}。
+# 对外路径统一为 /qtcloud-operation/{feedbacks,stories,relations,healthz}，provider 后端为 /{feedbacks,stories,relations,healthz}。
 #
 # 鉴权头必须显式透传：API 网关默认不透传 Authorization，需声明 RequestParameter
 # (Location=HEAD) 并用 ServiceParametersMap 映射到后端同名头，否则 provider 收不到凭据。
@@ -61,6 +61,10 @@ APIS=(
   "qtcloud-operation-story-detail|GET|/qtcloud-operation/stories/{id}|/stories/{id}|0"
   "qtcloud-operation-story-detail-put|PUT|/qtcloud-operation/stories/{id}|/stories/{id}|1"
   "qtcloud-operation-story-detail-delete|DELETE|/qtcloud-operation/stories/{id}|/stories/{id}|1"
+  "qtcloud-operation-relations|GET|/qtcloud-operation/relations|/relations|0"
+  "qtcloud-operation-relations-post|POST|/qtcloud-operation/relations|/relations|1"
+  "qtcloud-operation-relation-detail|GET|/qtcloud-operation/relations/{id}|/relations/{id}|0"
+  "qtcloud-operation-relation-detail-delete|DELETE|/qtcloud-operation/relations/{id}|/relations/{id}|1"
 )
 
 # 鉴权头映射（固定三段，供 modify/create 复用）
