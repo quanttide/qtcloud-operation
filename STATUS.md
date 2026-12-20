@@ -7,10 +7,10 @@
 
 | Scope | 最新版本 | 状态 |
 | :--- | :--- | :--- |
-| CLI (`src/cli`) | 0.1.0-alpha.2 | `feedback` 命令（list/get/create/update/delete/upload），反馈模型复用标准库 v0.1.1（含审计键），`get` 展示审计行 |
+| CLI (`src/cli`) | 0.1.0-beta.1 | `feedback` 命令（list/get/create/update/delete/upload），反馈模型复用标准库 v0.1.1（含审计键），`get` 展示审计行 |
 | Lite (`src/lite`) | 0.1.0-alpha.3 | 「反馈」页接 provider，反馈模型复用标准库 |
 | Site (`src/site`) | — | 骨架已起，页面未定 |
-| Provider (`src/provider`) | 0.1.0-alpha.4 | Feedback CRUD（id/content + 审计键）+ 账号系统，待网关接入 |
+| Provider (`src/provider`) | 0.1.0-beta.1 | Feedback CRUD（id/content + 审计键）+ 账号系统，待网关接入 |
 | Studio (`src/studio`) | — | 骨架已起，已引入标准库 |
 | Docs (`docs`) | — | 已起站，内容待补 |
 

@@ -6,6 +6,8 @@
 
 ### Added
 
+- provider、cli 固定到 `0.1.0-beta.1`：反馈 CRUD 与审计属性（provider）、反馈命令与审计行展示（cli）；新增 pytest 端到端测试验证 cli 访问 provider
+
 - provider 0.1.0-alpha.2：Feedback 模型与 CRUD API，按模板接入 quanttide-core 与 quanttide-auth
 - lite 0.1.0-alpha.1：「反馈」「我的」两页，接 provider `GET /feedbacks`
 - provider：反馈模型改用产品运营标准库 `quanttide_operation.Feedback`（`id`、`content`），移除旧模型（title／description／审计字段）

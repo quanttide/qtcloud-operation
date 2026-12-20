@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.1] - 2026-12-20
+
+### 变更
+
+- 首个 beta 版本：反馈 CRUD、四个审计属性与存量回填固定下来发布；版本固定为 `0.1.0-beta.1`。
+- 验收：pytest 起本地 provider 并用 cli 走完整链路（`apps/qtcloud-operation/tests/`）。
+
 ## [0.1.0-alpha.4] - 2026-12-20
 
 ### 变更
