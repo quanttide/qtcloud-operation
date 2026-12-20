@@ -64,7 +64,12 @@ pub fn run(api: &ApiClient, cmd: FeedbackCmd) -> Result<String, String> {
         FeedbackCmd::Get { id } => {
             let v = api.get(&format!("feedbacks/{id}"))?;
             let f = into_feedback(&v)?;
-            Ok(format!("{}\n\n{}", f.id, f.content))
+            let mut out = format!("{}\n\n{}", f.id, f.content);
+            if let Some(meta) = audit_line(&f) {
+                out.push_str("\n\n");
+                out.push_str(&meta);
+            }
+            Ok(out)
         }
         FeedbackCmd::Create { content } => {
             let body = json!({ "content": content });
@@ -86,6 +91,28 @@ pub fn run(api: &ApiClient, cmd: FeedbackCmd) -> Result<String, String> {
             Ok(format!("已删除反馈 {id}"))
         }
         FeedbackCmd::Upload { file } => upload(api, &file),
+    }
+}
+
+/// 审计信息合成一行：只列有值的键，存量记录未回填时不显示占位。
+fn audit_line(f: &Feedback) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    if !f.created_by.is_empty() {
+        parts.push(format!("建档人 {}", f.created_by));
+    }
+    if !f.created_at.is_empty() {
+        parts.push(format!("建档 {}", f.created_at));
+    }
+    if !f.updated_by.is_empty() {
+        parts.push(format!("更新人 {}", f.updated_by));
+    }
+    if !f.updated_at.is_empty() {
+        parts.push(format!("更新 {}", f.updated_at));
+    }
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts.join(" · "))
     }
 }
 
@@ -151,7 +178,8 @@ fn parse_items(md: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_items;
+    use super::{audit_line, into_feedback, parse_items};
+    use quanttide_operation::Feedback;
 
     #[test]
     fn parses_level_three_headings() {
@@ -160,5 +188,46 @@ mod tests {
         assert_eq!(items.len(), 2);
         assert_eq!(items[0], "第一条\n\n第一条的说明。\n\n补充不应并入。");
         assert_eq!(items[1], "第二条");
+    }
+
+    #[test]
+    fn parses_feedback_with_audit_fields() {
+        let v = serde_json::json!({
+            "id": "abc",
+            "content": "原话",
+            "created_by": "u1",
+            "updated_by": "u1",
+            "created_at": "2026-12-20T18:40:00+08:00",
+            "updated_at": "2026-12-20T18:41:00+08:00"
+        });
+        let f = into_feedback(&v).expect("六字段应能解析");
+        assert_eq!(f.id, "abc");
+        assert_eq!(f.content, "原话");
+        assert_eq!(f.created_at, "2026-12-20T18:40:00+08:00");
+    }
+
+    #[test]
+    fn audit_line_skips_empty_keys() {
+        let empty = Feedback {
+            id: "abc".to_string(),
+            content: "原话".to_string(),
+            created_by: String::new(),
+            updated_by: String::new(),
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
+        assert_eq!(audit_line(&empty), None);
+
+        let filled = Feedback {
+            created_by: "u1".to_string(),
+            created_at: "2026-12-20T18:40:00+08:00".to_string(),
+            updated_by: String::new(),
+            updated_at: "2026-12-20T18:41:00+08:00".to_string(),
+            ..empty
+        };
+        assert_eq!(
+            audit_line(&filled).as_deref(),
+            Some("建档人 u1 · 建档 2026-12-20T18:40:00+08:00 · 更新 2026-12-20T18:41:00+08:00")
+        );
     }
 }

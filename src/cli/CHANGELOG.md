@@ -4,9 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.0-alpha.2] - 2026-12-20
+
 ### 变更
 
-- 反馈模型改用产品运营标准库 `quanttide-operation` 的 `Feedback`（id、content）；`create` / `update` 只收 `--content`，`upload` 改为把每个 `### 标题` 及其下正文合成一条原话。
+- 反馈模型改用产品运营标准库 `quanttide-operation` 的 `Feedback`，依赖升到 `0.1.1`：内容键 `id` / `content`，审计键 `created_by` / `updated_by` / `created_at` / `updated_at`；`create` / `update` 只收 `--content`，`upload` 把每个 `### 标题` 及其下正文合成一条原话。
+- `feedback get` 详情页展示审计行（建档人、建档时间、更新人、更新时间），空值不占位；`list` 输出保持 `ID` / `content` 两列不变。
 
 ## [0.1.0-alpha.1] - 2026-12-19
 

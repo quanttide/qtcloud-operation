@@ -377,7 +377,7 @@ dependencies = [
 
 [[package]]
 name = "qtcloud-operation-cli"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "clap",
  "quanttide-operation",
@@ -387,9 +387,9 @@ dependencies = [
 
 [[package]]
 name = "quanttide-operation"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "764ddb4ae5411a075a15e6696d9ea3c1c7b8afb35c5b5b7e58d342eb161c9b45"
+checksum = "9fe751565f28238aa9a52aeb643c478762d9c02b53e32792e472ea3de7e98b64"
 dependencies = [
  "serde",
 ]
