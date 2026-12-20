@@ -1,14 +1,12 @@
 """跨 scope 端到端测试的公共夹具。
 
-起本地 provider（Go 二进制），备好 cli（Rust 二进制），规格示例与属性直接从
-docs/specification 现取——测试不另存一份规格，避免第二处事实源。
+起本地 provider（Go 二进制），备好 cli（Rust 二进制）。
+示例数据与契约字段都在本仓库内定义，不跨仓读规格——单一事实源只在仓库内成立。
 """
 
 from __future__ import annotations
 
-import json
 import os
-import re
 import shutil
 import socket
 import subprocess
@@ -19,65 +17,51 @@ from pathlib import Path
 
 import pytest
 
-# 本文件位于 apps/qtcloud-operation/tests/，仓库根里挂着 docs/specification 子模块。
 OPT_ROOT = Path(__file__).resolve().parent.parent
-REPO_ROOT = OPT_ROOT.parent.parent
-SPEC_DIR = REPO_ROOT / "docs" / "specification"
 PROVIDER_DIR = OPT_ROOT / "src" / "provider"
 CLI_DIR = OPT_ROOT / "src" / "cli"
 # tests/build/ 落在 .gitignore 的 build/ 规则里，构建产物不进版本库。
 BUILD_DIR = OPT_ROOT / "tests" / "build"
 
+# 本仓库内的事实源：反馈契约字段与两个示例，测试自带，不引用外部规格。
+FEEDBACK_KEYS = {"id", "content", "created_by", "updated_by", "created_at", "updated_at"}
 
-def _read_spec(relative: str) -> str:
-    """读规格文档；子模块没检出时跳过测试而不是报失败。"""
-    path = SPEC_DIR / relative
-    if not path.is_file():
-        pytest.skip(f"规格文档缺失（docs/specification 子模块未检出？）：{path}")
-    return path.read_text(encoding="utf-8")
+FEEDBACK_EXAMPLE = {
+    "content": "在没有这个平台之前，我改动课程比较慢，也不知道要改成什么结构。",
+}
 
-
-def _read_spec_first(*candidates: str) -> str:
-    """按候选路径读规格。规格重构期间文件位置会变，新路径优先、旧路径兜底。"""
-    for relative in candidates:
-        path = SPEC_DIR / relative
-        if path.is_file():
-            return path.read_text(encoding="utf-8")
-    pytest.skip(f"规格文档缺失（候选：{', '.join(candidates)}）")
-
-
-def _json_example(text: str) -> dict:
-    """取文档里第一个 ```json 代码块。"""
-    match = re.search(r"```json\n(.*?)\n```", text, re.DOTALL)
-    if match is None:
-        raise AssertionError("规格文档里没有 json 示例块")
-    return json.loads(match.group(1))
-
-
-def _attribute_keys(text: str) -> set[str]:
-    """取「## 属性」一节列出的键名。"""
-    section = re.search(r"^## 属性\s*\n(.*?)(?:\n## |\Z)", text, re.DOTALL | re.MULTILINE)
-    if section is None:
-        raise AssertionError("规格文档里没有「## 属性」一节")
-    return set(re.findall(r"^- `([^`]+)` —", section.group(1), re.MULTILINE))
+# id 仅用于断言服务端会另生成；story 三次段与一条验收都齐，满足校验。
+STORY_EXAMPLE = {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "name": "sample-story",
+    "label": "示例故事",
+    "story": {
+        "who": "课程负责人",
+        "what": "在衔接关系未定时诊断新课的衔接断层",
+        "why": "不必先想清衔接蓝图就能判断新课该补什么",
+    },
+    "criteria": [
+        {"given": "课程云里已有两门课", "then": "报出至少一处衔接断层"},
+    ],
+}
 
 
 @pytest.fixture(scope="session")
-def spec_feedback() -> dict:
-    """规格里的反馈示例（重构中可能落在 users/ 或 feedbacks/）。"""
-    return _json_example(_read_spec_first("users/feedback.md", "feedbacks/index.md"))
+def feedback_example() -> dict:
+    """反馈示例。"""
+    return dict(FEEDBACK_EXAMPLE)
 
 
 @pytest.fixture(scope="session")
-def spec_feedback_keys() -> set[str]:
-    """规格为反馈列出的属性键。"""
-    return _attribute_keys(_read_spec_first("users/feedback.md", "feedbacks/index.md"))
+def feedback_keys() -> set[str]:
+    """反馈契约字段。"""
+    return set(FEEDBACK_KEYS)
 
 
 @pytest.fixture(scope="session")
-def spec_story() -> dict:
-    """规格里的用户故事示例（重构中可能落在 users/ 或 stories/）。"""
-    return _json_example(_read_spec_first("users/story.md", "stories/index.md"))
+def story_example() -> dict:
+    """用户故事示例。"""
+    return dict(STORY_EXAMPLE)
 
 
 @pytest.fixture(scope="session")
