@@ -7,6 +7,7 @@
 ### 变更
 
 - 内部仓储包 `internal/store` 改名 `internal/storage`，与 quanttide-core 的持久层同名口径对齐。
+- 写入权限从「管理员」放开到「登录用户」：任何持有有效凭据的账号都能写，`/userinfo` 校验凭据、不再要求 `role=admin`；建档人与更新人记 `sub`。
 
 ## [0.1.0-beta.1] - 2026-12-20
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 
 	"github.com/quanttide/qtcloud-operation-provider/internal/handler"
@@ -153,5 +154,60 @@ func TestListReturnsArray(t *testing.T) {
 	}
 	if len(arr) != 1 || arr[0]["content"] != "一条" {
 		t.Fatalf("list = %v", arr)
+	}
+}
+
+// 登录用户即可写：角色为空也能新建，建档人取 /userinfo 的 sub；无凭据不放行。
+func TestAuthenticatedUserCanWrite(t *testing.T) {
+	authSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/userinfo" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer token-u1" {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":"invalid_token"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"sub":"u1","username":"founder","role":""}`))
+	}))
+	defer authSrv.Close()
+
+	st, err := corestorage.New(corestorage.Config{Driver: "file", Path: t.TempDir()})
+	if err != nil {
+		t.Fatalf("storage init: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+
+	h := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), identity.New(authSrv.URL), false)
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	// 没有凭据：不放行，并给出 Bearer 挑战头。
+	r := httptest.NewRequest(http.MethodPost, "/feedbacks", strings.NewReader(`{"content":"原话"}`))
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, r)
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("无凭据 status = %d, body=%s", w.Code, w.Body.String())
+	}
+	if w.Header().Get("WWW-Authenticate") == "" {
+		t.Error("401 缺 WWW-Authenticate 挑战头")
+	}
+
+	// 有效凭据、角色为空：可以写，建档人与更新人记 sub。
+	r = httptest.NewRequest(http.MethodPost, "/feedbacks", strings.NewReader(`{"content":"原话"}`))
+	r.Header.Set("Authorization", "Bearer token-u1")
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, r)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body=%s", w.Code, w.Body.String())
+	}
+	got := decodeObject(t, w)
+	if got["created_by"] != "u1" {
+		t.Errorf("created_by = %v，期望 u1", got["created_by"])
+	}
+	if got["updated_by"] != "u1" {
+		t.Errorf("updated_by = %v，期望 u1", got["updated_by"])
 	}
 }

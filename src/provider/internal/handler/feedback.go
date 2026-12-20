@@ -13,7 +13,8 @@ import (
 	quanttide_operation "github.com/quanttide/quanttide-operation-toolkit/packages/go/pkg"
 )
 
-// FeedbackHandler 提供反馈的 CRUD：读公开；写需管理员（或本地联调关闭账号系统时放行）。
+// FeedbackHandler 提供反馈的 CRUD：读公开；写需登录用户（任何持有有效凭据的账号，
+// 本地联调关闭账号系统时放行）。
 //
 // 反馈实体直接复用产品运营标准库的 quanttide_operation.Feedback（id、content），
 // 不再在 provider 里另立一份模型。
@@ -68,9 +69,9 @@ type createPayload struct {
 	Content string `json:"content"`
 }
 
-// Create POST /feedbacks：管理员新建。
+// Create POST /feedbacks：登录用户新建。
 func (h *FeedbackHandler) Create(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.requireWrite(w, r)
+	user, ok := h.requireUser(w, r)
 	if !ok {
 		return
 	}
@@ -103,9 +104,9 @@ type updatePayload struct {
 	Content *string `json:"content"`
 }
 
-// Update PUT /feedbacks/{id}：管理员局部更新。
+// Update PUT /feedbacks/{id}：登录用户局部更新。
 func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.requireWrite(w, r)
+	user, ok := h.requireUser(w, r)
 	if !ok {
 		return
 	}
@@ -138,9 +139,9 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, updated)
 }
 
-// Delete DELETE /feedbacks/{id}：管理员删除。
+// Delete DELETE /feedbacks/{id}：登录用户删除。
 func (h *FeedbackHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.requireWrite(w, r); !ok {
+	if _, ok := h.requireUser(w, r); !ok {
 		return
 	}
 	if err := h.store.Delete(r.PathValue("id")); err != nil {
@@ -150,11 +151,11 @@ func (h *FeedbackHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteNoContent(w)
 }
 
-// requireWrite 校验写入权限，并返回当前用户供审计字段使用。
+// requireUser 校验凭据，并返回当前用户供审计字段使用。
 //
-// 账号系统关闭（本地联调）时直接放行，返回零值用户（审计用户键为空）；
-// 否则经 qtcloud-auth /userinfo 核对，role=admin 才放行，user.Sub 即建档人。
-func (h *FeedbackHandler) requireWrite(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
+// 反馈写入只对登录用户开放：任何持有有效凭据的账号都能写，不区分角色。
+// 账号系统关闭（本地联调）时直接放行，返回零值用户（审计用户键为空）。
+func (h *FeedbackHandler) requireUser(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
 	if h.authOff {
 		return identity.User{}, true
 	}
@@ -165,10 +166,6 @@ func (h *FeedbackHandler) requireWrite(w http.ResponseWriter, r *http.Request) (
 	user, err := h.auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
 	if err != nil {
 		writeAuthError(w, err)
-		return identity.User{}, false
-	}
-	if user.Role != "admin" {
-		httpx.WriteError(w, httpx.Flat, http.StatusForbidden, "admin_required", "需要管理员权限")
 		return identity.User{}, false
 	}
 	return user, true
