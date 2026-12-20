@@ -34,12 +34,6 @@ pub enum FeedbackCmd {
         /// 反馈 ID
         id: String,
     },
-    /// 从 Markdown 批量上传反馈：每个 `### 标题` 及其下正文合成一条原话
-    Upload {
-        /// Markdown 文件路径
-        #[arg(long)]
-        file: String,
-    },
 }
 
 fn into_feedback(v: &serde_json::Value) -> Result<Feedback, String> {
@@ -90,7 +84,6 @@ pub fn run(api: &ApiClient, cmd: FeedbackCmd) -> Result<String, String> {
             api.delete(&format!("feedbacks/{id}"))?;
             Ok(format!("已删除反馈 {id}"))
         }
-        FeedbackCmd::Upload { file } => upload(api, &file),
     }
 }
 
@@ -130,65 +123,10 @@ fn excerpt(content: &str) -> String {
     out
 }
 
-fn upload(api: &ApiClient, file: &str) -> Result<String, String> {
-    let text = std::fs::read_to_string(file).map_err(|e| format!("读取 {file} 失败: {e}"))?;
-    let items = parse_items(&text);
-    if items.is_empty() {
-        return Err(format!("{file} 中没有 `### 标题` 形式的条目"));
-    }
-
-    let mut created = 0;
-    for content in items {
-        let body = json!({ "content": content });
-        api.post("feedbacks", &body)?;
-        created += 1;
-    }
-    Ok(format!("已上传 {created} 条反馈"))
-}
-
-/// 解析 Markdown：每个 `### 标题` 及其下正文合成一条反馈原话。
-fn parse_items(md: &str) -> Vec<String> {
-    let mut items: Vec<String> = Vec::new();
-    let mut current: Option<Vec<String>> = None;
-
-    fn flush(cur: &mut Option<Vec<String>>, items: &mut Vec<String>) {
-        if let Some(lines) = cur.take() {
-            let text = lines.join("\n");
-            let text = text.trim();
-            if !text.is_empty() {
-                items.push(text.to_string());
-            }
-        }
-    }
-
-    for line in md.lines() {
-        if let Some(title) = line.strip_prefix("### ") {
-            flush(&mut current, &mut items);
-            current = Some(vec![title.trim().to_string()]);
-        } else if line.starts_with('#') {
-            // 一级/二级标题结束当前条目
-            flush(&mut current, &mut items);
-        } else if let Some(lines) = current.as_mut() {
-            lines.push(line.to_string());
-        }
-    }
-    flush(&mut current, &mut items);
-    items
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{audit_line, into_feedback, parse_items};
+    use super::{audit_line, into_feedback};
     use quanttide_operation::Feedback;
-
-    #[test]
-    fn parses_level_three_headings() {
-        let md = "## 组\n\n### 第一条\n\n第一条的说明。\n\n补充不应并入。\n\n### 第二条\n";
-        let items = parse_items(md);
-        assert_eq!(items.len(), 2);
-        assert_eq!(items[0], "第一条\n\n第一条的说明。\n\n补充不应并入。");
-        assert_eq!(items[1], "第二条");
-    }
 
     #[test]
     fn parses_feedback_with_audit_fields() {

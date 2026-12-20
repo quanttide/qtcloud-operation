@@ -6,8 +6,12 @@ use qtcloud_operation_cli::{api, commands};
 #[derive(Parser)]
 #[command(name = "qtcloud-operation", version, about)]
 struct Cli {
-    /// Provider API 地址
-    #[arg(long, global = true, default_value = "http://localhost:8080")]
+    /// Provider API 地址（默认生产网关；本地联调时覆盖）
+    #[arg(
+        long,
+        global = true,
+        default_value = "https://api.quanttide.com/qtcloud-operation"
+    )]
     base_url: String,
 
     /// 访问令牌（写入面鉴权用；也可用环境变量 QTCLOUD_TOKEN）

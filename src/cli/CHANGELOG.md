@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.2] - 2026-12-20
+
+### 变更
+
+- 全局 `--base-url` 默认值改为生产网关 `https://api.quanttide.com/qtcloud-operation`，上云不再需要手动带地址；本地联调用 `--base-url` 覆盖。
+- 删除与 `create` 功能重复的 `upload`（连同 Markdown 解析）：加反馈统一走 `create --content`，一次一段原话。
+
 ## [0.1.0-beta.1] - 2026-12-20
 
 ### 变更
