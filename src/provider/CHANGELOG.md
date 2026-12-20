@@ -2,6 +2,12 @@
 
 每次 `provider/*` tag 对应一次发布。
 
+## [Unreleased]
+
+### 变更
+
+- 反馈模型改用产品运营标准库 `quanttide_operation.Feedback`（`id`、`content`），删除 provider 内的旧模型（`title` / `description` / `created_at` / `updated_at` / `created_by` / `updated_by`）与审计写回；`content` 为唯一必填字段。
+
 ## [0.1.0-alpha.3] - 2026-12-19
 
 ### 变更

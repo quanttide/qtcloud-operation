@@ -8,6 +8,7 @@
 
 - provider 0.1.0-alpha.2：Feedback 模型与 CRUD API，按模板接入 quanttide-core 与 quanttide-auth
 - lite 0.1.0-alpha.1：「反馈」「我的」两页，接 provider `GET /feedbacks`
+- provider：反馈模型改用产品运营标准库 `quanttide_operation.Feedback`（`id`、`content`），移除旧模型（title／description／审计字段）
 - cli 0.1.0-alpha.1：`feedback` 命令与 Markdown 批量 `upload`
 - 部署：provider 环境变量、`scripts/api-gateway/deploy.sh`、`deploy-lite.yml` 与 lite 发布桶
 - 部署：lite CDN 域名 `lite.operation.cloud.quanttide.com`（`cdn.tf`：CDN 源站 443 + 强制 HTTPS + 云解析 CNAME；发版后刷新 CDN 缓存）

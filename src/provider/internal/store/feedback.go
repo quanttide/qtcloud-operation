@@ -2,45 +2,35 @@
 package store
 
 import (
-	"sort"
-
-	"github.com/quanttide/qtcloud-operation-provider/internal/domain"
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/repo"
+	quanttide_operation "github.com/quanttide/quanttide-operation-toolkit/packages/go/pkg"
 )
 
 // FeedbackStore 是反馈仓储，底层用 quanttide-core 的泛型集合。
+//
+// 实体为产品运营标准库的 quanttide_operation.Feedback，仓储只依赖其 JSON 字段 "id"。
 type FeedbackStore struct {
-	col *repo.Collection[domain.Feedback]
+	col *repo.Collection[quanttide_operation.Feedback]
 }
 
 // NewFeedbackStore 在给定持久层上建反馈集合。
 func NewFeedbackStore(st repo.Storage) *FeedbackStore {
-	return &FeedbackStore{col: repo.NewCollection[domain.Feedback](st, "feedbacks")}
+	return &FeedbackStore{col: repo.NewCollection[quanttide_operation.Feedback](st, "feedbacks")}
 }
 
-// List 返回全部反馈，按更新时间倒序（同刻按 ID 倒序），最新在前。
-func (s *FeedbackStore) List() ([]*domain.Feedback, error) {
-	items, err := s.col.List()
-	if err != nil {
-		return nil, err
-	}
-	sort.SliceStable(items, func(i, j int) bool {
-		if items[i].UpdatedAt == items[j].UpdatedAt {
-			return items[i].ID > items[j].ID
-		}
-		return items[i].UpdatedAt > items[j].UpdatedAt
-	})
-	return items, nil
-}
+// List 返回全部反馈。
+func (s *FeedbackStore) List() ([]*quanttide_operation.Feedback, error) { return s.col.List() }
 
 // Get 按 ID 取反馈。
-func (s *FeedbackStore) Get(id string) (*domain.Feedback, error) { return s.col.Get(id) }
+func (s *FeedbackStore) Get(id string) (*quanttide_operation.Feedback, error) { return s.col.Get(id) }
 
 // Create 新建反馈，ID 由仓储生成。
-func (s *FeedbackStore) Create(v *domain.Feedback) (*domain.Feedback, error) { return s.col.Create(v) }
+func (s *FeedbackStore) Create(v *quanttide_operation.Feedback) (*quanttide_operation.Feedback, error) {
+	return s.col.Create(v)
+}
 
 // Update 覆盖已存在反馈。
-func (s *FeedbackStore) Update(id string, v *domain.Feedback) (*domain.Feedback, error) {
+func (s *FeedbackStore) Update(id string, v *quanttide_operation.Feedback) (*quanttide_operation.Feedback, error) {
 	return s.col.Update(id, v)
 }
 
