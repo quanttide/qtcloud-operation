@@ -10,6 +10,7 @@
 
 - 反馈模型改用产品运营标准库 `quanttide-operation` 的 `Feedback`，依赖升到 `0.1.1`：内容键 `id` / `content`，审计键 `created_by` / `updated_by` / `created_at` / `updated_at`；`create` / `update` 只收 `--content`，`upload` 把每个 `### 标题` 及其下正文合成一条原话。
 - `feedback get` 详情页展示审计行（建档人、建档时间、更新人、更新时间），空值不占位；`list` 输出保持 `ID` / `content` 两列不变。
+- 非 2xx 响应不再丢响应体：错误信息带上 provider 返回的 JSON，不再只报裸状态码。
 
 ## [0.1.0-alpha.1] - 2026-12-19
 

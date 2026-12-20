@@ -49,8 +49,16 @@ impl ApiClient {
         let resp = match body {
             Some(body) => req.send_json(body),
             None => req.call(),
-        }
-        .map_err(|e| format!("请求失败: {e}"))?;
+        };
+        // ureq 把非 2xx 当错误返回，这里把响应体带出来，别丢成裸状态码。
+        let resp = match resp {
+            Ok(resp) => resp,
+            Err(ureq::Error::Status(code, resp)) => {
+                let text = resp.into_string().unwrap_or_default();
+                return Err(format!("HTTP {code}: {}", text.trim()));
+            }
+            Err(e) => return Err(format!("请求失败: {e}")),
+        };
 
         let status = resp.status();
         let text = resp
