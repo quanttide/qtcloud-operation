@@ -6,5 +6,7 @@ github.com/quanttide/quanttide-core-toolkit/packages/go v0.1.0-alpha.5 h1:lfMCDC
 github.com/quanttide/quanttide-core-toolkit/packages/go v0.1.0-alpha.5/go.mod h1:JNGjZ+1VcYo/7mjCt8YdLJZnpqMG/0a5/QFTqqbEvyg=
 github.com/quanttide/quanttide-operation-toolkit/packages/go v0.1.0 h1:Nvp7Y5RVbety3GpeszRBwlCal8036Xm3mWwRhMmqGm4=
 github.com/quanttide/quanttide-operation-toolkit/packages/go v0.1.0/go.mod h1:8uFltunCpgjatSsBrSDf7FLMVT2Y/kvCrSzZuWNJ3Po=
+github.com/quanttide/quanttide-operation-toolkit/packages/go v0.1.1 h1:BrcfjcoLDXmXqDaOQynEnV9tbVhBI+pii6/zBNBiyMg=
+github.com/quanttide/quanttide-operation-toolkit/packages/go v0.1.1/go.mod h1:8uFltunCpgjatSsBrSDf7FLMVT2Y/kvCrSzZuWNJ3Po=
 golang.org/x/time v0.16.0 h1:vMb6ptszcQMkcwiRTAuNNU50gom6++Q/6gY2hDM6VDE=
 golang.org/x/time v0.16.0/go.mod h1:rVKOqvZeKvrDKTQiAHJ7wmwP0RzleSphoEA9RcdLA0s=

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/quanttide/qtcloud-operation-provider/internal/store"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
@@ -56,14 +57,21 @@ func (h *FeedbackHandler) Get(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, item)
 }
 
-// createPayload 是新建反馈的请求体；id 由仓储生成。
+// auditZone 是审计时间戳的时区。规格示例用 +08:00，固定东八区，不随宿主环境漂移。
+var auditZone = time.FixedZone("CST", 8*60*60)
+
+// auditStamp 返回规格要求的 ISO 8601 日期时间（带时区偏移）。
+func auditStamp() string { return time.Now().In(auditZone).Format(time.RFC3339) }
+
+// createPayload 是新建反馈的请求体；id 与审计属性由服务端生成。
 type createPayload struct {
 	Content string `json:"content"`
 }
 
 // Create POST /feedbacks：管理员新建。
 func (h *FeedbackHandler) Create(w http.ResponseWriter, r *http.Request) {
-	if ok := h.requireWrite(w, r); !ok {
+	user, ok := h.requireWrite(w, r)
+	if !ok {
 		return
 	}
 	var in createPayload
@@ -75,7 +83,14 @@ func (h *FeedbackHandler) Create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", msg)
 		return
 	}
-	created, err := h.store.Create(&quanttide_operation.Feedback{Content: in.Content})
+	now := auditStamp()
+	created, err := h.store.Create(&quanttide_operation.Feedback{
+		Content:   in.Content,
+		CreatedBy: user.Sub,
+		UpdatedBy: user.Sub,
+		CreatedAt: now,
+		UpdatedAt: now,
+	})
 	if err != nil {
 		writeStoreError(w, err)
 		return
@@ -90,7 +105,8 @@ type updatePayload struct {
 
 // Update PUT /feedbacks/{id}：管理员局部更新。
 func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
-	if ok := h.requireWrite(w, r); !ok {
+	user, ok := h.requireWrite(w, r)
+	if !ok {
 		return
 	}
 	id := r.PathValue("id")
@@ -111,6 +127,9 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", msg)
 		return
 	}
+	// created_* 保留原值（存量记录缺失就不补，不伪造建档人）；只刷更新面。
+	item.UpdatedBy = user.Sub
+	item.UpdatedAt = auditStamp()
 	updated, err := h.store.Update(id, item)
 	if err != nil {
 		writeStoreError(w, err)
@@ -121,7 +140,7 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 // Delete DELETE /feedbacks/{id}：管理员删除。
 func (h *FeedbackHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	if ok := h.requireWrite(w, r); !ok {
+	if _, ok := h.requireWrite(w, r); !ok {
 		return
 	}
 	if err := h.store.Delete(r.PathValue("id")); err != nil {
@@ -131,28 +150,28 @@ func (h *FeedbackHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteNoContent(w)
 }
 
-// requireWrite 校验写入权限。
+// requireWrite 校验写入权限，并返回当前用户供审计字段使用。
 //
-// 账号系统关闭（本地联调）时直接放行；
-// 否则经 qtcloud-auth /userinfo 核对，role=admin 才放行。
-func (h *FeedbackHandler) requireWrite(w http.ResponseWriter, r *http.Request) bool {
+// 账号系统关闭（本地联调）时直接放行，返回零值用户（审计用户键为空）；
+// 否则经 qtcloud-auth /userinfo 核对，role=admin 才放行，user.Sub 即建档人。
+func (h *FeedbackHandler) requireWrite(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
 	if h.authOff {
-		return true
+		return identity.User{}, true
 	}
 	if h.auth == nil {
 		httpx.WriteError(w, httpx.Flat, http.StatusServiceUnavailable, "auth_unavailable", "身份服务未配置")
-		return false
+		return identity.User{}, false
 	}
 	user, err := h.auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
 	if err != nil {
 		writeAuthError(w, err)
-		return false
+		return identity.User{}, false
 	}
 	if user.Role != "admin" {
 		httpx.WriteError(w, httpx.Flat, http.StatusForbidden, "admin_required", "需要管理员权限")
-		return false
+		return identity.User{}, false
 	}
-	return true
+	return user, true
 }
 
 // validateContent 校验反馈正文，返回空串表示通过。

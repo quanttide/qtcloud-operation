@@ -4,9 +4,13 @@
 
 ## [Unreleased]
 
+## [0.1.0-alpha.4] - 2026-12-20
+
 ### 变更
 
-- 反馈模型改用产品运营标准库 `quanttide_operation.Feedback`（`id`、`content`），删除 provider 内的旧模型（`title` / `description` / `created_at` / `updated_at` / `created_by` / `updated_by`）与审计写回；`content` 为唯一必填字段。
+- 反馈模型改用产品运营标准库 `quanttide_operation.Feedback`，并按标准库 v0.1.1 写明规格：内容键 `id` / `content`，审计键 `created_by` / `updated_by` / `created_at` / `updated_at`。provider 内不再另立模型。
+- 写入面补审计：`created_by` / `updated_by` 取 `/userinfo` 的 `sub`，`created_at` / `updated_at` 由服务端生成（ISO 8601，东八区偏移）；局部更新只刷更新面，建档面原值保留。
+- 新增 `cmd/backfill` 存量回填：时间取对象最后修改时间，表示人的键留空不伪造，支持 `--dry-run`，可重复执行。
 
 ## [0.1.0-alpha.3] - 2026-12-19
 
