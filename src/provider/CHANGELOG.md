@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 内部仓储包 `internal/store` 改名 `internal/storage`，与 quanttide-core 的持久层同名口径对齐。
+
 ## [0.1.0-beta.1] - 2026-12-20
 
 ### 变更

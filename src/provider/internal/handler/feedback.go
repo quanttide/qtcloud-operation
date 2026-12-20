@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quanttide/qtcloud-operation-provider/internal/store"
+	"github.com/quanttide/qtcloud-operation-provider/internal/storage"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
@@ -18,13 +18,13 @@ import (
 // 反馈实体直接复用产品运营标准库的 quanttide_operation.Feedback（id、content），
 // 不再在 provider 里另立一份模型。
 type FeedbackHandler struct {
-	store   *store.FeedbackStore
+	store   *storage.FeedbackStore
 	auth    *identity.Client
 	authOff bool
 }
 
 // NewFeedbackHandler 构造反馈处理器。
-func NewFeedbackHandler(s *store.FeedbackStore, auth *identity.Client, authOff bool) *FeedbackHandler {
+func NewFeedbackHandler(s *storage.FeedbackStore, auth *identity.Client, authOff bool) *FeedbackHandler {
 	return &FeedbackHandler{store: s, auth: auth, authOff: authOff}
 }
 

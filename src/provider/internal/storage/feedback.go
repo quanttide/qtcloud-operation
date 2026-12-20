@@ -1,5 +1,5 @@
-// Package store 提供反馈数据的仓储。
-package store
+// Package storage 提供反馈数据的存管。
+package storage
 
 import (
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/repo"

@@ -10,7 +10,7 @@ import (
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 
 	"github.com/quanttide/qtcloud-operation-provider/internal/handler"
-	"github.com/quanttide/qtcloud-operation-provider/internal/store"
+	"github.com/quanttide/qtcloud-operation-provider/internal/storage"
 )
 
 // newTestServer 起一个落在临时目录、关闭账号系统（写入放行）的反馈服务。
@@ -22,7 +22,7 @@ func newTestServer(t *testing.T) (*http.ServeMux, corestorage.Storage) {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 
-	h := handler.NewFeedbackHandler(store.NewFeedbackStore(st), nil, true)
+	h := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), nil, true)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux, st

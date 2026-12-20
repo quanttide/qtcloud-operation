@@ -17,7 +17,7 @@ import (
 
 	"github.com/quanttide/qtcloud-operation-provider/internal/config"
 	"github.com/quanttide/qtcloud-operation-provider/internal/handler"
-	"github.com/quanttide/qtcloud-operation-provider/internal/store"
+	"github.com/quanttide/qtcloud-operation-provider/internal/storage"
 	"github.com/quanttide/qtcloud-operation-provider/internal/version"
 )
 
@@ -46,7 +46,7 @@ func main() {
 		auth = identity.New(cfg.AuthBase())
 	}
 
-	fh := handler.NewFeedbackHandler(store.NewFeedbackStore(st), auth, cfg.AuthOff)
+	fh := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), auth, cfg.AuthOff)
 
 	app := server.New()
 	cors := httpx.CORS{} // 来源为空时回显任意 Origin（lite 与服务不同源）
