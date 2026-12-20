@@ -1,5 +1,6 @@
 // 运营工作台：内容、活动、用户三条导航栏，每条一组卡片。
 import 'package:flutter/material.dart';
+import 'package:quanttide_operation/quanttide_operation.dart' as operation;
 
 void main() => runApp(const OperationStudioApp());
 
@@ -40,11 +41,12 @@ class _HomePageState extends State<HomePage> {
             labelType: NavigationRailLabelType.all,
             onDestinationSelected: (i) => setState(() => _index = i),
             destinations: [
-              for (final s in _sections) NavigationRailDestination(
-                icon: const Icon(Icons.circle_outlined),
-                selectedIcon: const Icon(Icons.circle),
-                label: Text(s),
-              ),
+              for (final s in _sections)
+                NavigationRailDestination(
+                  icon: const Icon(Icons.circle_outlined),
+                  selectedIcon: const Icon(Icons.circle),
+                  label: Text(s),
+                ),
             ],
           ),
           const VerticalDivider(width: 1),
@@ -54,9 +56,12 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_sections[_index], style: Theme.of(context).textTheme.headlineSmall),
+                  Text(_sections[_index],
+                      style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 16),
                   const Text('卡片待接入：每个内容、每个活动、每类／每层用户各一张。'),
+                  Text('标准库 v${operation.version}',
+                      style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
             ),

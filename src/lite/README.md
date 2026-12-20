@@ -4,4 +4,4 @@
 
 ## 现状
 
-「反馈」页卡片展示标题与摘要、点开看正文；「我的」页用 qtcloud-auth 令牌取账号，只看本人反馈。数据接 provider `GET /feedbacks`。
+「反馈」页卡片展示原话摘要、点开看全文；反馈模型直接复用标准库 `quanttide-operation`（`id`、`content`）。数据接 provider `GET /feedbacks`。

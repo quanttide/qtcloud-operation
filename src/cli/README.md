@@ -4,4 +4,4 @@
 
 ## 现状
 
-`feedback` 子命令已起：`list` / `get` / `create` / `update` / `delete` / `upload --file <md>`；全局 `--api-base`、`--token`（`QTCLOUD_TOKEN`）。
+`feedback` 子命令已起：`list` / `get` / `create` / `update` / `delete` / `upload --file <md>`，反馈模型复用标准库 `quanttide-operation`（`id`、`content`）；全局 `--base-url`、`--token`（`QTCLOUD_TOKEN`）。

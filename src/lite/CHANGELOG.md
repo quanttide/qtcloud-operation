@@ -2,6 +2,12 @@
 
 每次 `lite/*` tag 对应一次发布。
 
+## [Unreleased]
+
+### 变更
+
+- 反馈模型改用产品运营标准库 `quanttide-operation` 的 `Feedback`（id、content）；随 provider 去掉 title／description／审计字段，卡片改展示原话摘要，「我的」页与账号过滤移除。
+
 ## [0.1.0-alpha.3] - 2026-12-19
 
 ### 修复

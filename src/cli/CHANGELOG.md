@@ -2,6 +2,12 @@
 
 每次 `cli/*` tag 对应一次发布。
 
+## [Unreleased]
+
+### 变更
+
+- 反馈模型改用产品运营标准库 `quanttide-operation` 的 `Feedback`（id、content）；`create` / `update` 只收 `--content`，`upload` 改为把每个 `### 标题` 及其下正文合成一条原话。
+
 ## [0.1.0-alpha.1] - 2026-12-19
 
 ### 新增

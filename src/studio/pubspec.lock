@@ -139,6 +139,14 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.9.1"
+  quanttide_operation:
+    dependency: "direct main"
+    description:
+      name: quanttide_operation
+      sha256: "1cf43fe43d409dde32e90a7e07194b5bd8203b229d1e2fd6529b3aada8490a8b"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "0.1.0"
   sky_engine:
     dependency: transitive
     description: flutter
@@ -209,5 +217,5 @@ packages:
     source: hosted
     version: "15.4.0"
 sdks:
-  dart: ">=3.10.0-0 <4.0.0"
+  dart: ">=3.11.5 <4.0.0"
   flutter: ">=3.18.0-18.0.pre.54"

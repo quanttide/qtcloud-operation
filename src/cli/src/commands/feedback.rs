@@ -1,9 +1,11 @@
 use clap::Subcommand;
 use serde_json::json;
 
+use quanttide_operation::Feedback;
+
 use crate::api::ApiClient;
 
-/// 反馈子命令（对齐 provider Feedback 模型：id / title / description / content / 审计字段）。
+/// 反馈子命令（对齐产品运营标准库 `quanttide_operation::Feedback`：id / content）。
 #[derive(Subcommand)]
 pub enum FeedbackCmd {
     /// 列出反馈
@@ -15,27 +17,15 @@ pub enum FeedbackCmd {
     },
     /// 新建反馈
     Create {
-        /// 标题
+        /// 反馈原话（正文）
         #[arg(long)]
-        title: String,
-        /// 摘要
-        #[arg(long)]
-        description: String,
-        /// 正文（默认空）
-        #[arg(long, default_value = "")]
         content: String,
     },
     /// 局部更新反馈
     Update {
         /// 反馈 ID
         id: String,
-        /// 新标题
-        #[arg(long)]
-        title: Option<String>,
-        /// 新摘要
-        #[arg(long)]
-        description: Option<String>,
-        /// 新正文
+        /// 新的反馈原话
         #[arg(long)]
         content: Option<String>,
     },
@@ -44,12 +34,16 @@ pub enum FeedbackCmd {
         /// 反馈 ID
         id: String,
     },
-    /// 从 Markdown 批量上传反馈：`### 标题` 作 title，其下首段作 description，content 留空
+    /// 从 Markdown 批量上传反馈：每个 `### 标题` 及其下正文合成一条原话
     Upload {
         /// Markdown 文件路径
         #[arg(long)]
         file: String,
     },
+}
+
+fn into_feedback(v: &serde_json::Value) -> Result<Feedback, String> {
+    serde_json::from_value(v.clone()).map_err(|e| format!("反馈格式不符: {e}"))
 }
 
 pub fn run(api: &ApiClient, cmd: FeedbackCmd) -> Result<String, String> {
@@ -60,65 +54,32 @@ pub fn run(api: &ApiClient, cmd: FeedbackCmd) -> Result<String, String> {
             if arr.is_empty() {
                 return Ok("暂无反馈".to_string());
             }
-            let mut out = String::from("ID\ttitle\tcreated_by\n");
+            let mut out = String::from("ID\tcontent\n");
             for v in arr {
-                out.push_str(&format!(
-                    "{}\t{}\t{}\n",
-                    v["id"].as_str().unwrap_or(""),
-                    v["title"].as_str().unwrap_or(""),
-                    v["created_by"].as_str().unwrap_or("")
-                ));
+                let f = into_feedback(v)?;
+                out.push_str(&format!("{}\t{}\n", f.id, excerpt(&f.content)));
             }
             Ok(out.trim_end().to_string())
         }
         FeedbackCmd::Get { id } => {
             let v = api.get(&format!("feedbacks/{id}"))?;
-            Ok(format!(
-                "{}\n{}\n\ncreated_by: {} · created_at: {}\nupdated_by: {} · updated_at: {}\n\n{}",
-                v["id"].as_str().unwrap_or(""),
-                v["title"].as_str().unwrap_or(""),
-                v["created_by"].as_str().unwrap_or("-"),
-                v["created_at"].as_str().unwrap_or("-"),
-                v["updated_by"].as_str().unwrap_or("-"),
-                v["updated_at"].as_str().unwrap_or("-"),
-                v["content"].as_str().unwrap_or("")
-            ))
+            let f = into_feedback(&v)?;
+            Ok(format!("{}\n\n{}", f.id, f.content))
         }
-        FeedbackCmd::Create {
-            title,
-            description,
-            content,
-        } => {
-            let body = json!({ "title": title, "description": description, "content": content });
+        FeedbackCmd::Create { content } => {
+            let body = json!({ "content": content });
             let v = api.post("feedbacks", &body)?;
-            Ok(format!(
-                "已创建反馈 {}（{}）",
-                v["id"].as_str().unwrap_or(""),
-                v["title"].as_str().unwrap_or("")
-            ))
+            let f = into_feedback(&v)?;
+            Ok(format!("已创建反馈 {}", f.id))
         }
-        FeedbackCmd::Update {
-            id,
-            title,
-            description,
-            content,
-        } => {
+        FeedbackCmd::Update { id, content } => {
             let mut body = json!({});
-            if let Some(t) = title {
-                body["title"] = json!(t);
-            }
-            if let Some(d) = description {
-                body["description"] = json!(d);
-            }
             if let Some(c) = content {
                 body["content"] = json!(c);
             }
             let v = api.put(&format!("feedbacks/{id}"), &body)?;
-            Ok(format!(
-                "已更新反馈 {}（{}）",
-                v["id"].as_str().unwrap_or(""),
-                v["title"].as_str().unwrap_or("")
-            ))
+            let f = into_feedback(&v)?;
+            Ok(format!("已更新反馈 {}", f.id))
         }
         FeedbackCmd::Delete { id } => {
             api.delete(&format!("feedbacks/{id}"))?;
@@ -126,6 +87,20 @@ pub fn run(api: &ApiClient, cmd: FeedbackCmd) -> Result<String, String> {
         }
         FeedbackCmd::Upload { file } => upload(api, &file),
     }
+}
+
+/// 取正文首个非空行并截断，供列表展示。
+fn excerpt(content: &str) -> String {
+    let first = content
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .unwrap_or("")
+        .trim();
+    let mut out: String = first.chars().take(40).collect();
+    if first.chars().count() > 40 {
+        out.push('…');
+    }
+    out
 }
 
 fn upload(api: &ApiClient, file: &str) -> Result<String, String> {
@@ -136,42 +111,38 @@ fn upload(api: &ApiClient, file: &str) -> Result<String, String> {
     }
 
     let mut created = 0;
-    for (title, description) in items {
-        let body = json!({ "title": title, "description": description, "content": "" });
+    for content in items {
+        let body = json!({ "content": content });
         api.post("feedbacks", &body)?;
         created += 1;
     }
     Ok(format!("已上传 {created} 条反馈"))
 }
 
-/// 解析 Markdown：`### 标题` 作 title，其下首个段落作 description。
-fn parse_items(md: &str) -> Vec<(String, String)> {
-    let mut items: Vec<(String, String)> = Vec::new();
-    let mut current: Option<(String, String)> = None;
+/// 解析 Markdown：每个 `### 标题` 及其下正文合成一条反馈原话。
+fn parse_items(md: &str) -> Vec<String> {
+    let mut items: Vec<String> = Vec::new();
+    let mut current: Option<Vec<String>> = None;
 
-    fn flush(cur: &mut Option<(String, String)>, items: &mut Vec<(String, String)>) {
-        if let Some((title, desc)) = cur.take() {
-            let desc = if desc.trim().is_empty() {
-                title.clone()
-            } else {
-                desc
-            };
-            items.push((title, desc));
+    fn flush(cur: &mut Option<Vec<String>>, items: &mut Vec<String>) {
+        if let Some(lines) = cur.take() {
+            let text = lines.join("\n");
+            let text = text.trim();
+            if !text.is_empty() {
+                items.push(text.to_string());
+            }
         }
     }
 
     for line in md.lines() {
         if let Some(title) = line.strip_prefix("### ") {
             flush(&mut current, &mut items);
-            current = Some((title.trim().to_string(), String::new()));
+            current = Some(vec![title.trim().to_string()]);
         } else if line.starts_with('#') {
             // 一级/二级标题结束当前条目
             flush(&mut current, &mut items);
-        } else if let Some((_, desc)) = current.as_mut() {
-            let trimmed = line.trim();
-            if desc.is_empty() && !trimmed.is_empty() {
-                *desc = trimmed.to_string();
-            }
+        } else if let Some(lines) = current.as_mut() {
+            lines.push(line.to_string());
         }
     }
     flush(&mut current, &mut items);
@@ -187,9 +158,7 @@ mod tests {
         let md = "## 组\n\n### 第一条\n\n第一条的说明。\n\n补充不应并入。\n\n### 第二条\n";
         let items = parse_items(md);
         assert_eq!(items.len(), 2);
-        assert_eq!(items[0].0, "第一条");
-        assert_eq!(items[0].1, "第一条的说明。");
-        assert_eq!(items[1].0, "第二条");
-        assert_eq!(items[1].1, "第二条");
+        assert_eq!(items[0], "第一条\n\n第一条的说明。\n\n补充不应并入。");
+        assert_eq!(items[1], "第二条");
     }
 }
