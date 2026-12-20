@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	identity "github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 
 	"github.com/quanttide/qtcloud-operation-provider/internal/handler"
@@ -91,5 +92,57 @@ func TestStoryListReturnsArray(t *testing.T) {
 	}
 	if len(arr) != 1 || arr[0]["name"] != "new-course-diagnosis" {
 		t.Fatalf("list = %v", arr)
+	}
+}
+
+// 改、删只限提交者本人：和反馈同一条规矩。
+func TestStoryUpdateDeleteRequiresAuthor(t *testing.T) {
+	authSrv := authServer(t, map[string]string{
+		"Bearer token-u1": "u1",
+		"Bearer token-u2": "u2",
+	})
+
+	st, err := corestorage.New(corestorage.Config{Driver: "file", Path: t.TempDir()})
+	if err != nil {
+		t.Fatalf("storage init: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+
+	h := handler.NewStoryHandler(storage.NewStoryStore(st), identity.New(authSrv.URL), false)
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	created := doAuth(mux, http.MethodPost, "/stories", "Bearer token-u1", validStoryJSON)
+	if created.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body=%s", created.Code, created.Body.String())
+	}
+	id, _ := decodeObject(t, created)["id"].(string)
+	if got := decodeObject(t, created)["created_by"]; got != "u1" {
+		t.Errorf("created_by = %v，期望 u1", got)
+	}
+
+	// 别人改不了。
+	w := doAuth(mux, http.MethodPut, "/stories/"+id, "Bearer token-u2", validStoryJSON)
+	if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "not_author") {
+		t.Fatalf("非作者改 status = %d, body=%s", w.Code, w.Body.String())
+	}
+
+	// 别人也删不了。
+	if w = doAuth(mux, http.MethodDelete, "/stories/"+id, "Bearer token-u2", ""); w.Code != http.StatusForbidden {
+		t.Fatalf("非作者删 status = %d, body=%s", w.Code, w.Body.String())
+	}
+
+	// 本人可以；改只刷更新面，建档人与建档时间不被抹掉。
+	put := doAuth(mux, http.MethodPut, "/stories/"+id, "Bearer token-u1", validStoryJSON)
+	if put.Code != http.StatusOK {
+		t.Fatalf("作者改 status = %d, body=%s", put.Code, put.Body.String())
+	}
+	createdAt := decodeObject(t, created)["created_at"]
+	updated := decodeObject(t, put)
+	if updated["created_by"] != "u1" || updated["created_at"] != createdAt {
+		t.Errorf("改后被抹了建档面：created_by=%v created_at=%v（原 %v）", updated["created_by"], updated["created_at"], createdAt)
+	}
+	if w = doAuth(mux, http.MethodDelete, "/stories/"+id, "Bearer token-u1", ""); w.Code != http.StatusNoContent {
+		t.Fatalf("作者删 status = %d, body=%s", w.Code, w.Body.String())
 	}
 }

@@ -1,7 +1,8 @@
-// Command backfill 给存量反馈补审计属性（一次性迁移，可重复执行）。
+// Command backfill 给存量记录补审计属性（一次性迁移，可重复执行）。
 //
 // 时间取对象最后修改时间：file 驱动用文件 mtime，oss 驱动用 LastModified。
-// created_by / updated_by 留空——历史记录没记过操作人，留空比编一个 ID 诚实。
+// created_by / updated_by 默认留空——历史记录没记过操作人，留空比编一个 ID 诚实；
+// 操作人确实可考时（如一次性导入用的账号）用 -by 显式给出，才写进去。
 package main
 
 import (
@@ -17,13 +18,12 @@ import (
 	"github.com/quanttide/qtcloud-operation-provider/internal/config"
 )
 
-// collection 是要迁移的集合名，与反馈仓储的集合一致。
-const collection = "feedbacks"
-
 // auditZone 与 handler 的审计时区一致：固定东八区，不随宿主环境漂移。
 var auditZone = time.FixedZone("CST", 8*60*60)
 
 func main() {
+	collections := flag.String("collections", "feedbacks,stories", "要迁移的集合名，逗号分隔")
+	by := flag.String("by", "", "把缺失的 created_by / updated_by 补成这个账号（用户 UUID）；留空则不补")
 	dryRun := flag.Bool("dry-run", false, "只打印将补齐的记录，不写回")
 	flag.Parse()
 
@@ -44,9 +44,22 @@ func main() {
 	}
 	defer st.Close()
 
+	for _, name := range strings.Split(*collections, ",") {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		if err := backfill(st, name, *by, *dryRun); err != nil {
+			log.Fatalf("%s：%v", name, err)
+		}
+	}
+}
+
+// backfill 扫一个集合，补齐缺失的审计键。
+func backfill(st corestorage.Storage, collection, by string, dryRun bool) error {
 	listing, err := st.ListObjects(collection+"/", "")
 	if err != nil {
-		log.Fatalf("list %s: %v", collection, err)
+		return err
 	}
 
 	var scanned, filled, skipped int
@@ -71,7 +84,7 @@ func main() {
 		if stamp.IsZero() {
 			stamp = time.Now()
 		}
-		if !fillAudit(rec, stamp.In(auditZone).Format(time.RFC3339)) {
+		if !fillAudit(rec, stamp.In(auditZone).Format(time.RFC3339), by) {
 			skipped++
 			continue
 		}
@@ -81,7 +94,7 @@ func main() {
 			log.Printf("跳过 %s：编码失败 %v", obj.Key, err)
 			continue
 		}
-		if *dryRun {
+		if dryRun {
 			log.Printf("将补齐 %s", obj.Key)
 			filled++
 			continue
@@ -93,18 +106,23 @@ func main() {
 		filled++
 	}
 
-	log.Printf("%s：扫描 %d 条，补齐 %d 条，无需改动 %d 条（dry-run=%v）", collection, scanned, filled, skipped, *dryRun)
+	log.Printf("%s：扫描 %d 条，补齐 %d 条，无需改动 %d 条（dry-run=%v）", collection, scanned, filled, skipped, dryRun)
+	return nil
 }
 
 // fillAudit 给记录补四个审计键，返回是否有改动。
-//
-// 只补缺失或为空的值：已有值原样保留，重复执行不会覆盖真实审计数据。
-func fillAudit(rec map[string]any, stamp string) bool {
+func fillAudit(rec map[string]any, stamp, by string) bool {
 	changed := false
-	// 表示人的键落成键，缺了补空串——历史记录没记过操作人，不伪造。
+	// 表示人的键：有 -by 就补上（操作人可考时），否则缺键落空串，不伪造。
 	for _, key := range []string{"created_by", "updated_by"} {
-		if _, ok := rec[key].(string); !ok {
-			rec[key] = ""
+		v, ok := rec[key].(string)
+		if !ok {
+			rec[key] = by
+			changed = true
+			continue
+		}
+		if v == "" && by != "" {
+			rec[key] = by
 			changed = true
 		}
 	}

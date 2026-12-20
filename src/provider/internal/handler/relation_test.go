@@ -2,8 +2,10 @@ package handler_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
+	identity "github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 
 	"github.com/quanttide/qtcloud-operation-provider/internal/handler"
@@ -34,7 +36,7 @@ func TestRelationCreateRequiresBothEnds(t *testing.T) {
 
 	f := request(t, mux, http.MethodPost, "/feedbacks", `{"content":"原话"}`)
 	fid := decodeObject(t, f)["id"].(string)
-	s := request(t, mux, http.MethodPost, "/stories", `{"name":"n","label":"l","story":{"who":"w","what":"a","why":"y"},"criteria":[{"given":"g","then":"t"}]}`)
+	s := request(t, mux, http.MethodPost, "/stories", validStoryJSON)
 	sid := decodeObject(t, s)["id"].(string)
 
 	// 反馈存在、故事不存在：拒，并说清缺哪一头。
@@ -74,7 +76,7 @@ func TestRelationDeleteKeepsEnds(t *testing.T) {
 
 	f := request(t, mux, http.MethodPost, "/feedbacks", `{"content":"原话"}`)
 	fid := decodeObject(t, f)["id"].(string)
-	s := request(t, mux, http.MethodPost, "/stories", `{"name":"n","label":"l","story":{"who":"w","what":"a","why":"y"},"criteria":[{"given":"g","then":"t"}]}`)
+	s := request(t, mux, http.MethodPost, "/stories", validStoryJSON)
 	sid := decodeObject(t, s)["id"].(string)
 
 	r := request(t, mux, http.MethodPost, "/relations", `{"feedback_id":"`+fid+`","story_id":"`+sid+`"}`)
@@ -91,5 +93,60 @@ func TestRelationDeleteKeepsEnds(t *testing.T) {
 	}
 	if w := request(t, mux, http.MethodGet, "/stories/"+sid, ""); w.Code != http.StatusOK {
 		t.Fatalf("用户故事被连带删掉：status = %d", w.Code)
+	}
+}
+
+// 断关联只限建立者本人；未登录不能断。
+func TestRelationDeleteRequiresAuthor(t *testing.T) {
+	authSrv := authServer(t, map[string]string{
+		"Bearer token-u1": "u1",
+		"Bearer token-u2": "u2",
+	})
+
+	st, err := corestorage.New(corestorage.Config{Driver: "file", Path: t.TempDir()})
+	if err != nil {
+		t.Fatalf("storage init: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+
+	fb := storage.NewFeedbackStore(st)
+	sty := storage.NewStoryStore(st)
+	client := identity.New(authSrv.URL)
+	mux := http.NewServeMux()
+	handler.NewFeedbackHandler(fb, client, false).Register(mux)
+	handler.NewStoryHandler(sty, client, false).Register(mux)
+	handler.NewRelationHandler(storage.NewRelationStore(st), fb, sty, client, false).Register(mux)
+
+	f := doAuth(mux, http.MethodPost, "/feedbacks", "Bearer token-u1", `{"content":"原话"}`)
+	fid, _ := decodeObject(t, f)["id"].(string)
+	s := doAuth(mux, http.MethodPost, "/stories", "Bearer token-u1", validStoryJSON)
+	sid, _ := decodeObject(t, s)["id"].(string)
+
+	r := doAuth(mux, http.MethodPost, "/relations", "Bearer token-u1", `{"feedback_id":"`+fid+`","story_id":"`+sid+`"}`)
+	if r.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body=%s", r.Code, r.Body.String())
+	}
+	rid, _ := decodeObject(t, r)["id"].(string)
+	if got := decodeObject(t, r)["created_by"]; got != "u1" {
+		t.Errorf("created_by = %v，期望 u1", got)
+	}
+
+	// 未登录不能断。
+	if w := doAuth(mux, http.MethodDelete, "/relations/"+rid, "", ""); w.Code != http.StatusUnauthorized {
+		t.Fatalf("无凭据 status = %d, body=%s", w.Code, w.Body.String())
+	}
+
+	// 别人断不了。
+	w := doAuth(mux, http.MethodDelete, "/relations/"+rid, "Bearer token-u2", "")
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("非建立者 status = %d, body=%s", w.Code, w.Body.String())
+	}
+	if got := w.Body.String(); got == "" || !strings.Contains(got, "not_author") {
+		t.Errorf("错误码不是 not_author：%s", got)
+	}
+
+	// 本人可以。
+	if w = doAuth(mux, http.MethodDelete, "/relations/"+rid, "Bearer token-u1", ""); w.Code != http.StatusNoContent {
+		t.Fatalf("建立者 status = %d, body=%s", w.Code, w.Body.String())
 	}
 }

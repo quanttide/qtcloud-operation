@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+## [0.1.0-rc.1] - 2026-12-21
+
+候选发布：`/feedbacks`、`/stories`、`/relations` 三条路径的字段与语义冻结。
+
+### 修复
+
+- `PUT /stories/{id}` 不再抹掉建档面。`StoryRecord` 内嵌标准库 `Story`，而 `Story` 里又有一个同名的 `story` 段，原实现 `item.Story = in.Story` 换掉的是整个内嵌结构，连 `id`、`created_by`、`created_at` 一起清空。改为只替换内容面，`created_*` 保留原值；`PUT` 回归测试断言建档面不变。
+- 线上 23 条用户故事被上述缺陷清成无主记录（`created_by`、`created_at` 均为空，等于谁都改不了），已用 `cmd/backfill` 恢复：操作人按一次性导入所用的账号补，时间按对象最后修改时间补。
+
+### 变更
+
+- `cmd/backfill` 覆盖 `stories` 集合，新增 `-collections`、`-by`：操作人可考时才写 `created_by`，仍不编造。
+
 ## [0.1.0-beta.5] - 2026-12-21
 
 ### 新增

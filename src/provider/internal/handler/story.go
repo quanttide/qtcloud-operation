@@ -110,9 +110,12 @@ func (h *StoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 		writeNotAuthor(w, "用户故事")
 		return
 	}
+	// StoryRecord 内嵌标准库 Story，而 Story 里又有一个同名 story 段：
+	// `item.Story = in.Story` 换掉的是整个内嵌结构，会连 id 与四个审计键一起抹掉。
+	// 所以只逐段替换内容面，id 与 created_* 保留原值。
 	item.Name = in.Name
 	item.Label = in.Label
-	item.Story = in.Story
+	item.Story.Story = in.Story.Story
 	item.Criteria = in.Criteria
 	item.Business = in.Business
 	item.Product = in.Product
