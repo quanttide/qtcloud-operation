@@ -13,8 +13,8 @@ import (
 	quanttide_operation "github.com/quanttide/quanttide-operation-toolkit/packages/go/pkg"
 )
 
-// FeedbackHandler 提供反馈的 CRUD：读公开；写需登录用户（任何持有有效凭据的账号，
-// 本地联调关闭账号系统时放行）。
+// FeedbackHandler 提供反馈的 CRUD：读公开；写需登录用户（任何持有有效凭据的账号）；
+// 改、删只限提交者本人。本地联调关闭账号系统时放行。
 //
 // 反馈实体直接复用产品运营标准库的 quanttide_operation.Feedback（id、content），
 // 不再在 provider 里另立一份模型。
@@ -104,7 +104,7 @@ type updatePayload struct {
 	Content *string `json:"content"`
 }
 
-// Update PUT /feedbacks/{id}：登录用户局部更新。
+// Update PUT /feedbacks/{id}：登录用户局部更新，仅限提交者本人。
 func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 	user, ok := h.requireUser(w, r)
 	if !ok {
@@ -128,6 +128,10 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", msg)
 		return
 	}
+	if !owns(item, user) {
+		writeNotAuthor(w)
+		return
+	}
 	// created_* 保留原值（存量记录缺失就不补，不伪造建档人）；只刷更新面。
 	item.UpdatedBy = user.Sub
 	item.UpdatedAt = auditStamp()
@@ -139,12 +143,23 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, updated)
 }
 
-// Delete DELETE /feedbacks/{id}：登录用户删除。
+// Delete DELETE /feedbacks/{id}：登录用户删除，仅限提交者本人。
 func (h *FeedbackHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.requireUser(w, r); !ok {
+	user, ok := h.requireUser(w, r)
+	if !ok {
 		return
 	}
-	if err := h.store.Delete(r.PathValue("id")); err != nil {
+	id := r.PathValue("id")
+	item, err := h.store.Get(id)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	if !owns(item, user) {
+		writeNotAuthor(w)
+		return
+	}
+	if err := h.store.Delete(id); err != nil {
 		writeStoreError(w, err)
 		return
 	}
@@ -169,6 +184,19 @@ func (h *FeedbackHandler) requireUser(w http.ResponseWriter, r *http.Request) (i
 		return identity.User{}, false
 	}
 	return user, true
+}
+
+// owns 判定当前用户是否是这条反馈的提交者。
+//
+// 反馈是原话，除了提交者本人，谁都不该改写；账号系统关闭（本地联调）时
+// 建当人与当前用户都为空，两侧相等，联调路径不受影响。
+func owns(item *quanttide_operation.Feedback, user identity.User) bool {
+	return item.CreatedBy == user.Sub
+}
+
+// writeNotAuthor 拒绝对非本人提交的反馈做改写。
+func writeNotAuthor(w http.ResponseWriter) {
+	httpx.WriteError(w, httpx.Flat, http.StatusForbidden, "not_author", "只能改自己提交的反馈")
 }
 
 // validateContent 校验反馈正文，返回空串表示通过。

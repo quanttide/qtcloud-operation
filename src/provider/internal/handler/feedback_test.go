@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -159,20 +160,7 @@ func TestListReturnsArray(t *testing.T) {
 
 // 登录用户即可写：角色为空也能新建，建档人取 /userinfo 的 sub；无凭据不放行。
 func TestAuthenticatedUserCanWrite(t *testing.T) {
-	authSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/userinfo" {
-			http.NotFound(w, r)
-			return
-		}
-		if r.Header.Get("Authorization") != "Bearer token-u1" {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			_, _ = w.Write([]byte(`{"error":"invalid_token"}`))
-			return
-		}
-		_, _ = w.Write([]byte(`{"sub":"u1","username":"founder","role":""}`))
-	}))
-	defer authSrv.Close()
+	authSrv := authServer(t, map[string]string{"Bearer token-u1": "u1"})
 
 	st, err := corestorage.New(corestorage.Config{Driver: "file", Path: t.TempDir()})
 	if err != nil {
@@ -209,5 +197,89 @@ func TestAuthenticatedUserCanWrite(t *testing.T) {
 	}
 	if got["updated_by"] != "u1" {
 		t.Errorf("updated_by = %v，期望 u1", got["updated_by"])
+	}
+}
+
+// authServer 起一个按 token 返回不同账号的假身份云。
+func authServer(t *testing.T, users map[string]string) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/userinfo" {
+			http.NotFound(w, r)
+			return
+		}
+		bearer := r.Header.Get("Authorization")
+		sub, ok := users[bearer]
+		if !ok {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":"invalid_token"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"sub":"` + sub + `","role":""}`))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// doAuth 带指定凭据发一个请求。
+func doAuth(mux *http.ServeMux, method, path, bearer, body string) *httptest.ResponseRecorder {
+	var bodyReader io.Reader
+	if body != "" {
+		bodyReader = strings.NewReader(body)
+	}
+	r := httptest.NewRequest(method, path, bodyReader)
+	if bearer != "" {
+		r.Header.Set("Authorization", bearer)
+	}
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, r)
+	return w
+}
+
+// 改写与删除只限提交者本人。
+func TestUpdateDeleteRequiresAuthor(t *testing.T) {
+	authSrv := authServer(t, map[string]string{
+		"Bearer token-u1": "u1",
+		"Bearer token-u2": "u2",
+	})
+
+	st, err := corestorage.New(corestorage.Config{Driver: "file", Path: t.TempDir()})
+	if err != nil {
+		t.Fatalf("storage init: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+
+	h := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), identity.New(authSrv.URL), false)
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	created := doAuth(mux, http.MethodPost, "/feedbacks", "Bearer token-u1", `{"content":"原话"}`)
+	if created.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body=%s", created.Code, created.Body.String())
+	}
+	id, _ := decodeObject(t, created)["id"].(string)
+
+	// 别人改不了。
+	w := doAuth(mux, http.MethodPut, "/feedbacks/"+id, "Bearer token-u2", `{"content":"改别人的话"}`)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("非作者改 status = %d, body=%s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), "not_author") {
+		t.Errorf("错误码不是 not_author：%s", w.Body.String())
+	}
+
+	// 别人也删不了。
+	w = doAuth(mux, http.MethodDelete, "/feedbacks/"+id, "Bearer token-u2", "")
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("非作者删 status = %d, body=%s", w.Code, w.Body.String())
+	}
+
+	// 本人可以。
+	if w = doAuth(mux, http.MethodPut, "/feedbacks/"+id, "Bearer token-u1", `{"content":"自己改"}`); w.Code != http.StatusOK {
+		t.Fatalf("作者改 status = %d, body=%s", w.Code, w.Body.String())
+	}
+	if w = doAuth(mux, http.MethodDelete, "/feedbacks/"+id, "Bearer token-u1", ""); w.Code != http.StatusNoContent {
+		t.Fatalf("作者删 status = %d, body=%s", w.Code, w.Body.String())
 	}
 }

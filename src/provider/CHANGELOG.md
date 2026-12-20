@@ -4,10 +4,14 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.2] - 2026-12-20
+
 ### 变更
 
-- 内部仓储包 `internal/store` 改名 `internal/storage`，与 quanttide-core 的持久层同名口径对齐。
 - 写入权限从「管理员」放开到「登录用户」：任何持有有效凭据的账号都能写，`/userinfo` 校验凭据、不再要求 `role=admin`；建档人与更新人记 `sub`。
+- 改、删只限提交者本人：`created_by` 与 `/userinfo` 的 `sub` 一致才放行，否则 403 `not_author`；反馈是原话，交外人改写就是事实污染。
+- 内部仓储包 `internal/store` 改名 `internal/storage`，与 quanttide-core 的持久层同名口径对齐。
+- 账号系统关闭（`QTCLOUD_OPERATION_AUTH=off`）时启动打印告警，提醒写入面不鉴权。
 
 ## [0.1.0-beta.1] - 2026-12-20
 

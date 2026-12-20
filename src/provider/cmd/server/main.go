@@ -23,6 +23,9 @@ import (
 
 func main() {
 	cfg := config.Load()
+	if cfg.AuthOff {
+		log.Printf("警告：账号系统已关闭（QTCLOUD_OPERATION_AUTH=off），写入面不鉴权，仅限本地联调")
+	}
 
 	driver := cfg.Driver
 	path := cfg.DataDir
