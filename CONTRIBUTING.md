@@ -29,5 +29,6 @@
 ## 版本与发布
 
 - 标签格式 `<scope>/vX.Y.Z`，scope 取 `cli`、`lite`、`site`、`provider`、`studio`、`docs`；
-- 每个 tag 必须挂对应 GitHub Release，正文取该 scope 的 CHANGELOG 段；
+- 每个 tag 必须挂对应 GitHub Release，标题就是 tag 名，正文取该 scope 的 CHANGELOG 段；
+- `alpha` / `beta` / `rc` 版本标 **Pre-release**，不占 Latest；
 - 根 [CHANGELOG.md](CHANGELOG.md) 只记仓库级大变更，各 scope 细节记各自的 CHANGELOG。

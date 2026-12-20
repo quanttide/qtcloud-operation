@@ -17,6 +17,11 @@
 
 - `cmd/backfill` 覆盖 `stories` 集合，新增 `-collections`、`-by`：操作人可考时才写 `created_by`，仍不编造。
 
+### 范围
+
+- 冻结的是 `/feedbacks`、`/stories`、`/relations` 三条路径本身的字段与语义；`business` / `product` 仍是平台自由字段，未进规格，划分范围定下后语义会动。
+- 平台记录 ID 是 32 位 hex（core 仓储生成），不是规格里的 UUID。
+
 ## [0.1.0-beta.5] - 2026-12-21
 
 ### 新增
