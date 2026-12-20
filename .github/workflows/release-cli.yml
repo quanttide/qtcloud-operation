@@ -24,7 +24,7 @@ jobs:
     name: Cargo Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -36,7 +36,7 @@ jobs:
     name: Version & CHANGELOG
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # tag、Cargo.toml、CHANGELOG 三者对不上就别发：装到本机之后查不出自己是谁最麻烦
       - name: Check tag / Cargo.toml / CHANGELOG agree
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [quality-gate, version-gate]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Extract notes from CHANGELOG
         env:

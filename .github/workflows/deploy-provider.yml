@@ -33,7 +33,7 @@ jobs:
     name: Vet & Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
@@ -51,7 +51,7 @@ jobs:
     name: Version & CHANGELOG
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # tag 与 CHANGELOG 对不上就别发：线上查不出自己是谁最麻烦
       - name: Check tag / CHANGELOG agree
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [quality-gate, version-gate]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Resolve Image Tag
         id: image
@@ -108,7 +108,7 @@ jobs:
       TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Resolve Image Name
         run: |
