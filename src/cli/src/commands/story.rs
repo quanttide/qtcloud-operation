@@ -74,12 +74,14 @@ pub fn run(api: &ApiClient, cmd: StoryCmd) -> Result<String, String> {
             if arr.is_empty() {
                 return Ok("暂无用户故事".to_string());
             }
-            let mut out = String::from("ID\tname\tlabel\n");
+            let mut out = String::from("ID\tbusiness\tproduct\tname\tlabel\n");
             for v in arr {
                 let id = v.get("id").and_then(Value::as_str).unwrap_or("");
+                let business = v.get("business").and_then(Value::as_str).unwrap_or("");
+                let product = v.get("product").and_then(Value::as_str).unwrap_or("");
                 let name = v.get("name").and_then(Value::as_str).unwrap_or("");
                 let label = v.get("label").and_then(Value::as_str).unwrap_or("");
-                out.push_str(&format!("{id}\t{name}\t{label}\n"));
+                out.push_str(&format!("{id}\t{business}\t{product}\t{name}\t{label}\n"));
             }
             Ok(out.trim_end().to_string())
         }

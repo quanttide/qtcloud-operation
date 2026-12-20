@@ -38,7 +38,7 @@ qtcloud-operation feedback create --content "第一句原话。
 
 ## 核对
 
-列表看 `ID` 和正文首个非空行：
+列表看 `ID`、`business`、`product` 和正文首个非空行：
 
 ```bash
 qtcloud-operation feedback list

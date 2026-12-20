@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.6] - 2026-12-20
+
+### 变更
+
+- `feedback list` 增加 `business`、`product` 两列；`story list` 同样补这两列，便于从平台按业务/产品总结。
+
 ## [0.1.0-beta.5] - 2026-12-20
 
 ### 新增

@@ -60,10 +60,18 @@ pub fn run(api: &ApiClient, cmd: FeedbackCmd) -> Result<String, String> {
             if arr.is_empty() {
                 return Ok("暂无反馈".to_string());
             }
-            let mut out = String::from("ID\tcontent\n");
+            let mut out = String::from("ID\tbusiness\tproduct\tcontent\n");
             for v in arr {
                 let f = into_feedback(v)?;
-                out.push_str(&format!("{}\t{}\n", f.id, excerpt(&f.content)));
+                let business = v.get("business").and_then(|x| x.as_str()).unwrap_or("");
+                let product = v.get("product").and_then(|x| x.as_str()).unwrap_or("");
+                out.push_str(&format!(
+                    "{}\t{}\t{}\t{}\n",
+                    f.id,
+                    business,
+                    product,
+                    excerpt(&f.content)
+                ));
             }
             Ok(out.trim_end().to_string())
         }

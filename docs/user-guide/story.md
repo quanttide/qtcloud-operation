@@ -42,7 +42,7 @@ qtcloud-operation story create --json '{"name":"new-course-diagnosis","label":"�
 
 ## 核对与管理
 
-列表看 `ID`、`name`、`label`：
+列表看 `ID`、`business`、`product`、`name`、`label`：
 
 ```bash
 qtcloud-operation story list
