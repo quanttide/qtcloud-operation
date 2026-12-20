@@ -26,6 +26,12 @@ def _record(provider: dict, fid: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _story_record(provider: dict, sid: str) -> dict:
+    """读 provider 落盘的用户故事。"""
+    path = provider["data_dir"] / "stories" / f"{sid}.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def test_list_is_empty_before_writing(cli) -> None:
     """新起的 provider 里没有反馈。"""
     assert cli("feedback", "list").stdout.strip() == "暂无反馈"
@@ -78,3 +84,29 @@ def test_update_keeps_created_and_delete(cli, provider, spec_feedback) -> None:
     assert gone.returncode != 0
     # provider 的错误口径是一层扁平码，不是自然语言文案。
     assert "not_found" in gone.stderr
+
+
+def test_story_create_get_list_with_spec_example(cli, provider, spec_story) -> None:
+    """拿规格里的故事 JSON 建一条，校验落盘形状与 cli 展示。"""
+    raw = json.dumps(spec_story, ensure_ascii=False)
+    out = cli("story", "create", "--json", raw).stdout
+    match = re.search(r"^已创建用户故事 ([0-9a-f]+)$", out.strip())
+    assert match, f"story create 输出不认识：{out!r}"
+    sid = match.group(1)
+
+    record = _story_record(provider, sid)
+    assert record["name"] == spec_story["name"]
+    assert record["label"] == spec_story["label"]
+    assert record["story"] == spec_story["story"]
+    assert record["criteria"] == spec_story["criteria"]
+    assert STAMP.fullmatch(record["created_at"]), record["created_at"]
+    # 关闭账号系统时不伪造建档人；id 由服务端生成，不沿用示例里的。
+    assert record["created_by"] == ""
+    assert sid != spec_story["id"]
+
+    detail = cli("story", "get", sid).stdout
+    assert sid in detail
+    assert spec_story["label"] in detail
+
+    listing = cli("story", "list").stdout
+    assert sid in listing

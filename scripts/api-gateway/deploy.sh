@@ -56,6 +56,11 @@ APIS=(
   "qtcloud-operation-feedback-detail|GET|/qtcloud-operation/feedbacks/{id}|/feedbacks/{id}|0"
   "qtcloud-operation-feedback-detail-put|PUT|/qtcloud-operation/feedbacks/{id}|/feedbacks/{id}|1"
   "qtcloud-operation-feedback-detail-delete|DELETE|/qtcloud-operation/feedbacks/{id}|/feedbacks/{id}|1"
+  "qtcloud-operation-stories|GET|/qtcloud-operation/stories|/stories|0"
+  "qtcloud-operation-stories-post|POST|/qtcloud-operation/stories|/stories|1"
+  "qtcloud-operation-story-detail|GET|/qtcloud-operation/stories/{id}|/stories/{id}|0"
+  "qtcloud-operation-story-detail-put|PUT|/qtcloud-operation/stories/{id}|/stories/{id}|1"
+  "qtcloud-operation-story-detail-delete|DELETE|/qtcloud-operation/stories/{id}|/stories/{id}|1"
 )
 
 # 鉴权头映射（固定三段，供 modify/create 复用）

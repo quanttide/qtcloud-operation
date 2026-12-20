@@ -66,6 +66,12 @@ def spec_feedback_keys() -> set[str]:
 
 
 @pytest.fixture(scope="session")
+def spec_story() -> dict:
+    """规格里的用户故事示例（docs/specification/stories/index.md）。"""
+    return _json_example(_read_spec("stories/index.md"))
+
+
+@pytest.fixture(scope="session")
 def provider_binary() -> Path:
     """构建 provider 服务端二进制。"""
     if shutil.which("go") is None:

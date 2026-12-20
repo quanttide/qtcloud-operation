@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.3] - 2026-12-20
+
+### 新增
+
+- 用户故事 CRUD：`/stories` 与 `/stories/{id}`（读公开；写需登录用户；改、删限提交者本人），实体复用标准库 `quanttide_operation.Story`，请求体即整条故事 JSON，`Validate` 校验三段齐全与验收可判。
+
 ## [0.1.0-beta.2] - 2026-12-20
 
 ### 变更

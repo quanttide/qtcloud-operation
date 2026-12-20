@@ -50,6 +50,7 @@ func main() {
 	}
 
 	fh := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), auth, cfg.AuthOff)
+	sh := handler.NewStoryHandler(storage.NewStoryStore(st), auth, cfg.AuthOff)
 
 	app := server.New()
 	cors := httpx.CORS{} // 来源为空时回显任意 Origin（lite 与服务不同源）
@@ -64,6 +65,7 @@ func main() {
 		})
 	})
 	fh.Register(app.Mux)
+	sh.Register(app.Mux)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

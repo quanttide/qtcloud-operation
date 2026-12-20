@@ -71,7 +71,7 @@ type createPayload struct {
 
 // Create POST /feedbacks：登录用户新建。
 func (h *FeedbackHandler) Create(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.requireUser(w, r)
+	user, ok := requireUser(h.auth, h.authOff, w, r)
 	if !ok {
 		return
 	}
@@ -106,7 +106,7 @@ type updatePayload struct {
 
 // Update PUT /feedbacks/{id}：登录用户局部更新，仅限提交者本人。
 func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.requireUser(w, r)
+	user, ok := requireUser(h.auth, h.authOff, w, r)
 	if !ok {
 		return
 	}
@@ -129,7 +129,7 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !owns(item, user) {
-		writeNotAuthor(w)
+		writeNotAuthor(w, "反馈")
 		return
 	}
 	// created_* 保留原值（存量记录缺失就不补，不伪造建档人）；只刷更新面。
@@ -145,7 +145,7 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 // Delete DELETE /feedbacks/{id}：登录用户删除，仅限提交者本人。
 func (h *FeedbackHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.requireUser(w, r)
+	user, ok := requireUser(h.auth, h.authOff, w, r)
 	if !ok {
 		return
 	}
@@ -156,7 +156,7 @@ func (h *FeedbackHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !owns(item, user) {
-		writeNotAuthor(w)
+		writeNotAuthor(w, "反馈")
 		return
 	}
 	if err := h.store.Delete(id); err != nil {
@@ -164,26 +164,6 @@ func (h *FeedbackHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteNoContent(w)
-}
-
-// requireUser 校验凭据，并返回当前用户供审计字段使用。
-//
-// 反馈写入只对登录用户开放：任何持有有效凭据的账号都能写，不区分角色。
-// 账号系统关闭（本地联调）时直接放行，返回零值用户（审计用户键为空）。
-func (h *FeedbackHandler) requireUser(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
-	if h.authOff {
-		return identity.User{}, true
-	}
-	if h.auth == nil {
-		httpx.WriteError(w, httpx.Flat, http.StatusServiceUnavailable, "auth_unavailable", "身份服务未配置")
-		return identity.User{}, false
-	}
-	user, err := h.auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
-	if err != nil {
-		writeAuthError(w, err)
-		return identity.User{}, false
-	}
-	return user, true
 }
 
 // owns 判定当前用户是否是这条反馈的提交者。
@@ -194,9 +174,9 @@ func owns(item *quanttide_operation.Feedback, user identity.User) bool {
 	return item.CreatedBy == user.Sub
 }
 
-// writeNotAuthor 拒绝对非本人提交的反馈做改写。
-func writeNotAuthor(w http.ResponseWriter) {
-	httpx.WriteError(w, httpx.Flat, http.StatusForbidden, "not_author", "只能改自己提交的反馈")
+// writeNotAuthor 拒绝对非本人提交的记录做改写。
+func writeNotAuthor(w http.ResponseWriter, noun string) {
+	httpx.WriteError(w, httpx.Flat, http.StatusForbidden, "not_author", "只能改自己提交的"+noun)
 }
 
 // validateContent 校验反馈正文，返回空串表示通过。

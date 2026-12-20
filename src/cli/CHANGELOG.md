@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.3] - 2026-12-20
+
+### 新增
+
+- `story` 子命令：`create` / `list` / `get` / `update` / `delete`，`create`、`update` 用 `--json` 直接吃整条故事 JSON，对齐标准库 `quanttide_operation::Story`。
+
 ## [0.1.0-beta.2] - 2026-12-20
 
 ### 变更

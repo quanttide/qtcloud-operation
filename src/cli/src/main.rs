@@ -31,6 +31,11 @@ enum Commands {
         #[command(subcommand)]
         cmd: commands::feedback::FeedbackCmd,
     },
+    /// 用户故事管理
+    Story {
+        #[command(subcommand)]
+        cmd: commands::story::StoryCmd,
+    },
 }
 
 fn main() {
@@ -40,6 +45,7 @@ fn main() {
     let output = match cli.command {
         Commands::Version => Ok(format!("qtcloud-operation {}", env!("CARGO_PKG_VERSION"))),
         Commands::Feedback { cmd } => commands::feedback::run(&api, cmd),
+        Commands::Story { cmd } => commands::story::run(&api, cmd),
     };
 
     match output {
