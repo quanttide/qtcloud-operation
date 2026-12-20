@@ -3,4 +3,5 @@
 //! 提供 Provider API 客户端（`api`）与反馈子命令（`commands`）。
 
 pub mod api;
+pub mod auth;
 pub mod commands;

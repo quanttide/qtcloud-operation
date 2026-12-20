@@ -6,7 +6,7 @@
 
 ### Added
 
-- provider `0.1.0-beta.3`、cli `0.1.0-beta.3`（固定 beta，不升稳定版）：反馈与用户故事 CRUD、审计属性、改删限提交者本人（provider）、反馈与故事命令、默认直达生产网关（cli）；新增 pytest 端到端测试验证 cli 访问 provider
+- provider `0.1.0-beta.3`、cli `0.1.0-beta.4`（固定 beta，不升稳定版）：反馈与用户故事 CRUD、审计属性、改删限提交者本人（provider）、反馈与故事命令、默认直达生产网关并复用 `qtcloud-auth` 登录态（cli）；新增 pytest 端到端测试验证 cli 访问 provider
 
 - provider 0.1.0-alpha.2：Feedback 模型与 CRUD API，按模板接入 quanttide-core 与 quanttide-auth
 - lite 0.1.0-alpha.1：「反馈」「我的」两页，接 provider `GET /feedbacks`

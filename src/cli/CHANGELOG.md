@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.4] - 2026-12-20
+
+### 变更
+
+- 写入令牌缺省复用 `qtcloud-auth` 登录态（`~/.config/quanttide/credentials.json`），不再每次手动传 `--token`；显式 `--token` / `QTCLOUD_TOKEN` 仍优先。
+
 ## [0.1.0-beta.3] - 2026-12-20
 
 ### 新增

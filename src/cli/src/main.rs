@@ -1,6 +1,6 @@
 use clap::{Parser, Subcommand};
 
-use qtcloud_operation_cli::{api, commands};
+use qtcloud_operation_cli::{api, auth, commands};
 
 /// 量潮产品运营云 CLI（对齐 provider Feedback 模型）
 #[derive(Parser)]
@@ -14,7 +14,7 @@ struct Cli {
     )]
     base_url: String,
 
-    /// 访问令牌（写入面鉴权用；也可用环境变量 QTCLOUD_TOKEN）
+    /// 访问令牌；缺省复用 qtcloud-auth 登录态，也可用环境变量 QTCLOUD_TOKEN
     #[arg(long, global = true, env = "QTCLOUD_TOKEN")]
     token: Option<String>,
 
@@ -40,7 +40,8 @@ enum Commands {
 
 fn main() {
     let cli = Cli::parse();
-    let api = api::ApiClient::new(&cli.base_url, cli.token);
+    let token = cli.token.or_else(|| auth::stored_token(&cli.base_url));
+    let api = api::ApiClient::new(&cli.base_url, token);
 
     let output = match cli.command {
         Commands::Version => Ok(format!("qtcloud-operation {}", env!("CARGO_PKG_VERSION"))),

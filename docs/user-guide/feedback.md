@@ -10,13 +10,13 @@
 cargo install --path src/cli --locked
 ```
 
-写入要有 qtcloud-auth 签发的访问令牌，设成环境变量一次即可：
+写入前先登录一次身份云，CLI 会自动复用登录态：
 
 ```bash
-export QTCLOUD_TOKEN=<你的访问令牌>
+qtcloud-auth login
 ```
 
-`list`、`get` 是公开读，不带令牌也能看；`create`、`update`、`delete` 需要令牌。
+也可以用 `--token` 或环境变量 `QTCLOUD_TOKEN` 显式覆盖。`list`、`get` 是公开读，不登录也能看；`create`、`update`、`delete` 需要登录。
 
 ## 上传一段话
 
@@ -65,6 +65,6 @@ qtcloud-operation feedback delete <id>
 
 ## 常见问题
 
-- 报 `401 authorization_required`：令牌没设或失效，重新导出 `QTCLOUD_TOKEN`；
+- 报 `401 authorization_required`：没登录或登录态失效，重新 `qtcloud-auth login`；
 - 报 `403 not_author`：这条不是你建的，换本人账号来改删；
 - 本地调试连错了环境：默认指向生产网关，连本机服务时带 `--base-url http://localhost:8080`。

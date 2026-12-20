@@ -66,5 +66,5 @@ qtcloud-operation story delete <id>
 ## 常见问题
 
 - 报 `400 invalid_request`：缺 `who`／`what`／`why`，或验收没有 `given`／`then`，按提示补齐后再传；
-- 报 `401 authorization_required`：令牌没设或失效，重新导出 `QTCLOUD_TOKEN`；
+- 报 `401 authorization_required`：没登录或登录态失效，重新 `qtcloud-auth login`；
 - 报 `403 not_author`：这条不是你建的，换本人账号来改删。
