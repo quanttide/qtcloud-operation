@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 标准库 `quanttide-operation` 升到 0.1.2：新增 `FeedbackToStory` 关联模型，反馈与故事不再靠同名配对。本版 CLI 仍只读写反馈与故事，行为不变。
+
 ## [0.1.0-beta.6] - 2026-12-20
 
 ### 变更

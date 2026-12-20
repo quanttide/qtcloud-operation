@@ -4,4 +4,4 @@
 
 ## 现状
 
-`feedback` 与 `story` 子命令已起：`feedback` 走 `create` / `list` / `get` / `update` / `delete`，`story` 走 `create`（`--json`）/ `list` / `get` / `update`（`--json`）/ `delete`；模型复用标准库 `quanttide-operation` v0.1.1，反馈内容键 `id`、`content`，用户故事为 `name`、`label`、`story`、`criteria`，审计键 `created_by`、`updated_by`、`created_at`、`updated_at`（`get` 详情展示审计行）；全局 `--base-url` 默认直达生产网关 `https://api.quanttide.com/qtcloud-operation`、`--token`（`QTCLOUD_TOKEN`，缺省复用 `qtcloud-auth` 登录态）；`feedback`／`story` 的 `create`／`update` 另有可选 `--business`、`--product`，写入平台层业务/产品标记。
+`feedback` 与 `story` 子命令已起：`feedback` 走 `create` / `list` / `get` / `update` / `delete`，`story` 走 `create`（`--json`）/ `list` / `get` / `update`（`--json`）/ `delete`；模型复用标准库 `quanttide-operation` v0.1.2，反馈内容键 `id`、`content`，用户故事为 `name`、`label`、`story`、`criteria`，审计键 `created_by`、`updated_by`、`created_at`、`updated_at`（`get` 详情展示审计行）；全局 `--base-url` 默认直达生产网关 `https://api.quanttide.com/qtcloud-operation`、`--token`（`QTCLOUD_TOKEN`，缺省复用 `qtcloud-auth` 登录态）；`feedback`／`story` 的 `create`／`update` 另有可选 `--business`、`--product`，写入平台层业务/产品标记。

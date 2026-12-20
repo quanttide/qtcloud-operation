@@ -387,9 +387,9 @@ dependencies = [
 
 [[package]]
 name = "quanttide-operation"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9fe751565f28238aa9a52aeb643c478762d9c02b53e32792e472ea3de7e98b64"
+checksum = "704d16384661bff1cc27061f0b6018c1f570260636d92ba23803375328106475"
 dependencies = [
  "serde",
 ]

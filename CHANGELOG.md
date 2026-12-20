@@ -17,6 +17,10 @@
 - 部署：lite CDN 域名 `lite.operation.cloud.quanttide.com`（`cdn.tf`：CDN 源站 443 + 强制 HTTPS + 云解析 CNAME；发版后刷新 CDN 缓存）
 - 仓库初始化：六个 scope（docs + src 五个）与各自骨架、文档站、`manifests/`、`scripts/`、`tests/` 落位
 
+### Changed
+
+- 产品运营标准库升到 v0.1.2（Go 的 `quanttide-operation-toolkit/packages/go` v0.1.2、Rust 的 `quanttide-operation` 0.1.2）：包内新增反馈—用户故事关联模型 `FeedbackToStory`，规格路径迁入 `users/`；provider 与 cli 未接关联接口，行为不变
+
 ### Fixed
 
 - API 网关透传 `Authorization` 头：三个写接口声明 HEAD 请求参数并映射到后端同名头，`/qtcloud-operation` 的写链路不再被网关吞掉凭据；`deploy.sh` 对已存在的 API 改为全量 `modify-api`（显式 `--auth-type ANONYMOUS`），修掉网关默认丢头与误改鉴权类型两个坑

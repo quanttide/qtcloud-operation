@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 标准库升到 `quanttide-operation-toolkit` v0.1.2：模型注释与规格路径对齐 `users/`，包内新增反馈—用户故事关联模型 `FeedbackToStory`。本版未接关联接口，接口行为与数据不变。
+
 ## [0.1.0-beta.4] - 2026-12-20
 
 ### 新增
