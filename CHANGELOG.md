@@ -6,6 +6,8 @@
 
 ### Added
 
+- cli `0.1.0-rc.2`：命令与 rc.1 一致，用于验证 `release-cli` 流水线端到端（tag → 测试 → 版本核对 → 自动建 Release）
+
 - `release-cli.yml`：`cli/*` tag 推来后跑 `cargo test --locked`、核对 tag 与 `Cargo.toml`、`CHANGELOG` 三方一致，再建 GitHub Release（标题取 tag 名，正文取 CHANGELOG 段，alpha／beta／rc 标 Pre-release）；此前 cli 发版靠人工装包，没有 CI 背书
 
 - provider `0.1.0-rc.1`、cli `0.1.0-rc.1`：候选发布，`/feedbacks`、`/stories`、`/relations` 三条路径字段与语义冻结；修掉 `PUT /stories/{id}` 抹建档面的缺陷，回填恢复线上 23 条用户故事的 `created_by`／`created_at`；补关联的 403 回归测试与关联用户指南
