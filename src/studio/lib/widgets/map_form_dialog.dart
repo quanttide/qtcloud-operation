@@ -128,6 +128,15 @@ class _MapFormDialogState extends State<MapFormDialog> {
     setState(() => _journeys.add(_JourneyRow(id: generateUuid())));
   }
 
+  void _moveJourney(int index, int delta) {
+    final target = index + delta;
+    if (target < 0 || target >= _journeys.length) return;
+    setState(() {
+      final row = _journeys.removeAt(index);
+      _journeys.insert(target, row);
+    });
+  }
+
   void _removeJourney(int index) {
     setState(() {
       final removed = _journeys.removeAt(index);
@@ -145,6 +154,23 @@ class _MapFormDialogState extends State<MapFormDialog> {
 
   void _removePlacement(int index) {
     setState(() => _placements.removeAt(index));
+  }
+
+  /// 同一旅程位置内上移或下移，跨位置的落点不参与交换。
+  void _movePlacement(int index, int delta) {
+    final row = _placements[index];
+    var target = index + delta;
+    while (target >= 0 && target < _placements.length) {
+      if (_placements[target].journeyId == row.journeyId) {
+        setState(() {
+          final other = _placements[target];
+          _placements[target] = row;
+          _placements[index] = other;
+        });
+        return;
+      }
+      target += delta;
+    }
   }
 
   void _submit() {
@@ -287,6 +313,22 @@ class _MapFormDialogState extends State<MapFormDialog> {
                         ),
                       ),
                       IconButton(
+                        tooltip: '上移这个旅程位置',
+                        visualDensity: VisualDensity.compact,
+                        iconSize: 18,
+                        onPressed: i == 0 ? null : () => _moveJourney(i, -1),
+                        icon: const Icon(Icons.arrow_upward),
+                      ),
+                      IconButton(
+                        tooltip: '下移这个旅程位置',
+                        visualDensity: VisualDensity.compact,
+                        iconSize: 18,
+                        onPressed: i == _journeys.length - 1
+                            ? null
+                            : () => _moveJourney(i, 1),
+                        icon: const Icon(Icons.arrow_downward),
+                      ),
+                      IconButton(
                         tooltip: '删除这个旅程位置',
                         onPressed: () => _removeJourney(i),
                         icon: const Icon(Icons.delete_outline),
@@ -352,6 +394,20 @@ class _MapFormDialogState extends State<MapFormDialog> {
                           onChanged: (value) =>
                               setState(() => _placements[i].journeyId = value),
                         ),
+                      ),
+                      IconButton(
+                        tooltip: '上移这个落点',
+                        visualDensity: VisualDensity.compact,
+                        iconSize: 18,
+                        onPressed: () => _movePlacement(i, -1),
+                        icon: const Icon(Icons.arrow_upward),
+                      ),
+                      IconButton(
+                        tooltip: '下移这个落点',
+                        visualDensity: VisualDensity.compact,
+                        iconSize: 18,
+                        onPressed: () => _movePlacement(i, 1),
+                        icon: const Icon(Icons.arrow_downward),
                       ),
                       IconButton(
                         tooltip: '删除这个落点',

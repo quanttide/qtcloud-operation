@@ -11,6 +11,15 @@ import '../widgets/excerpt.dart';
 import '../widgets/map_form_dialog.dart';
 import '../widgets/studio_ui.dart';
 
+/// 画布边框与分组底，按地图页规格固定，不并入全局主题。
+const Color _nodeLine = Color(0xFFE8EAED);
+const Color _rowLine = Color(0xFFF0F2F5);
+const Color _groupBg = Color(0xFFF8F9FA);
+
+/// 旅程列宽与列间距。
+const double _columnWidth = 240;
+const double _columnGap = 16;
+
 /// 用户故事地图详情：独立页面，横轴是旅程顺序，纵向是层级与优先级。
 class MapDetailPage extends StatefulWidget {
   /// 构造地图详情页。
@@ -170,203 +179,41 @@ class _MapDetailPageState extends State<MapDetailPage> {
     );
   }
 
-  List<String> _placementsIn(String journeyId) {
-    return [
-      for (final placement in _map.placements)
-        if (placement.journeyId == journeyId) placement.storyId,
-    ];
-  }
-
-  List<Journey> _roots() {
-    final roots = _map.journeys.where((j) => j.parent == null).toList();
-    return roots.isEmpty ? _map.journeys : roots;
-  }
-
-  Widget _storyCell(String storyId, int depth) {
-    final story = _storiesById[storyId];
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: story == null ? null : () => _openStory(story),
-        hoverColor: StudioColors.blueSoft.withValues(alpha: 0.55),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(18 + depth * 14, 11, 18, 11),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xFFF0F2F6))),
-          ),
-          child: Text(
-            story?.label ?? '（故事不存在）',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.35,
-              fontWeight: FontWeight.w500,
-              color: story == null ? StudioColors.subtle : StudioColors.ink,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _journeyBlock(Journey journey, int depth, int? index) {
-    final children = _map.journeys
-        .where((j) => j.parent == journey.id)
-        .toList();
-    final stories = _placementsIn(journey.id);
-    final tinted = depth > 0;
-    return Container(
-      color: tinted ? const Color(0xFFF8FAFC) : Colors.white,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              18 + depth * 14,
-              depth == 0 ? 17 : 12,
-              18,
-              depth == 0 ? 12 : 7,
-            ),
-            child: depth == 0
-                ? Row(
-                    children: [
-                      Text(
-                        '${(index ?? 0) + 1 < 10 ? '0' : ''}${(index ?? 0) + 1}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          letterSpacing: 0.8,
-                          color: StudioColors.subtle,
-                        ),
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          journey.label,
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            height: 1.3,
-                            fontWeight: FontWeight.w700,
-                            color: StudioColors.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      const Icon(
-                        Icons.subdirectory_arrow_right,
-                        size: 14,
-                        color: StudioColors.subtle,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          journey.label,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            height: 1.3,
-                            fontWeight: FontWeight.w600,
-                            color: StudioColors.muted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-          for (final storyId in stories) _storyCell(storyId, depth),
-          if (depth == 0 && stories.isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(18, 2, 18, 12),
-              child: Text(
-                '暂无故事',
-                style: TextStyle(fontSize: 11, color: StudioColors.subtle),
-              ),
-            ),
-          for (final child in children) _journeyBlock(child, depth + 1, null),
-        ],
-      ),
-    );
-  }
-
-  Widget _board() {
-    final roots = _roots();
-    if (roots.isEmpty) {
-      return const Align(
-        alignment: Alignment.topLeft,
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            '这张地图还没有旅程位置。',
-            style: TextStyle(fontSize: 13, color: StudioColors.muted),
-          ),
-        ),
-      );
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.vertical,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < roots.length; i++)
-                  Container(
-                    width: 300,
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      border: Border(
-                        right: BorderSide(color: Color(0xFFEDF0F5)),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _journeyBlock(roots[i], 0, i),
-                        const SizedBox(height: 24),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _header() {
+  /// 浏览态顶部信息栏：地图名、故事数、旅程段数与更新时间、更多操作。
+  Widget _appBar() {
     final date = dateOf(_map.updatedAt);
+    final title = _map.scope.isEmpty ? '用户故事地图' : _map.scope;
+    final subtitle =
+        '用户故事地图 · ${_map.journeys.length} 段旅程'
+        '${date.isEmpty ? '' : ' · 更新 $date'}';
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
+      height: 56,
+      padding: const EdgeInsets.fromLTRB(4, 0, 8, 0),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: StudioColors.line)),
+        border: Border(bottom: BorderSide(color: _nodeLine)),
       ),
       child: Row(
         children: [
           IconButton(
             tooltip: '返回',
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, size: 20),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 2),
           Expanded(
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Flexible(
                       child: Text(
-                        _map.scope.isEmpty ? '用户故事地图' : _map.scope,
+                        title,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 20,
+                          fontSize: 17,
                           height: 1.2,
                           fontWeight: FontWeight.w700,
                           color: StudioColors.ink,
@@ -380,13 +227,15 @@ class _MapDetailPageState extends State<MapDetailPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
-                  '用户故事地图 · ${_map.journeys.length} 段旅程'
-                  '${date.isEmpty ? '' : ' · 更新 $date'}',
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
-                    color: StudioColors.muted,
+                    fontSize: 11.5,
+                    height: 1.2,
+                    color: StudioColors.subtle,
                   ),
                 ),
               ],
@@ -434,6 +283,247 @@ class _MapDetailPageState extends State<MapDetailPage> {
     );
   }
 
+  List<Journey> _roots() {
+    final roots = _map.journeys.where((j) => j.parent == null).toList();
+    return roots.isEmpty ? _map.journeys : roots;
+  }
+
+  List<Journey> _childrenOf(String journeyId) {
+    return _map.journeys.where((j) => j.parent == journeyId).toList();
+  }
+
+  List<String> _placementsIn(String journeyId) {
+    return [
+      for (final placement in _map.placements)
+        if (placement.journeyId == journeyId) placement.storyId,
+    ];
+  }
+
+  /// 故事单元格：只放 `label`，点开回故事详情；引用失效时保留位置并可去编辑。
+  Widget _storyCell(String storyId) {
+    final story = _storiesById[storyId];
+    final cell = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: story == null ? _edit : () => _openStory(story),
+        borderRadius: BorderRadius.circular(4),
+        hoverColor: StudioColors.blueSoft.withValues(alpha: 0.5),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(
+              color: story == null
+                  ? StudioColors.red.withValues(alpha: 0.35)
+                  : _nodeLine,
+            ),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            story?.label ?? '（故事不存在）',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.35,
+              fontWeight: FontWeight.w500,
+              color: story == null ? StudioColors.red : StudioColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+    if (story != null) return cell;
+    return Tooltip(message: '故事不存在，编辑地图可移除这条引用', child: cell);
+  }
+
+  /// 子旅程分组：缩进与浅底表达层级，不再套大卡片。
+  Widget _childGroup(Journey journey) {
+    final stories = _placementsIn(journey.id);
+    final children = _childrenOf(journey.id);
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: _groupBg,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.subdirectory_arrow_right,
+                size: 14,
+                color: StudioColors.subtle,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  journey.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: StudioColors.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final storyId in stories)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: _storyCell(storyId),
+            ),
+          for (final child in children) _childGroup(child),
+          if (stories.isEmpty && children.isEmpty) _emptyNode(),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyNode() {
+    return const Padding(
+      padding: EdgeInsets.only(top: 2, bottom: 2),
+      child: Text(
+        '暂无故事',
+        style: TextStyle(fontSize: 11, color: StudioColors.subtle),
+      ),
+    );
+  }
+
+  /// 旅程节点：一级是带边框的分组容器，标题区约 44px。
+  Widget _journeyColumn(Journey journey, int index) {
+    final stories = _placementsIn(journey.id);
+    final children = _childrenOf(journey.id);
+    return Container(
+      width: _columnWidth,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: _nodeLine),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            height: 44,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: _rowLine)),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  '${index + 1 < 10 ? '0' : ''}${index + 1}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 0.8,
+                    color: StudioColors.subtle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    journey.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.3,
+                      fontWeight: FontWeight.w700,
+                      color: StudioColors.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final storyId in stories)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: _storyCell(storyId),
+                  ),
+                for (final child in children) _childGroup(child),
+                if (stories.isEmpty && children.isEmpty) _emptyNode(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 空地图：说明一句，并给出进入编辑的入口。
+  Widget _emptyMap() {
+    final editable = _loggedIn && !_busy;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          '地图还没有组织用户故事',
+          style: TextStyle(fontSize: 13, color: StudioColors.muted),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: editable ? _edit : null,
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: const Text('编辑地图'),
+        ),
+      ],
+    );
+  }
+
+  /// 二维画布：横向按旅程顺序铺列，纵向按层级与优先级伸展，列高由内容决定。
+  Widget _canvas() {
+    final roots = _roots();
+    if (roots.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        child: Align(alignment: Alignment.topLeft, child: _emptyMap()),
+      );
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.vertical,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < roots.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(
+                    right: i == roots.length - 1 ? 0 : _columnGap,
+                  ),
+                  child: _journeyColumn(roots[i], i),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -442,30 +532,19 @@ class _MapDetailPageState extends State<MapDetailPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _header(),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(24, 14, 24, 0),
-                    child: Text(
-                      '横向：用户旅程顺序　纵向：层级与优先级',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: StudioColors.subtle,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 8, 0, 24),
-                      child: _board(),
-                    ),
-                  ),
-                ],
+            _appBar(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+              child: Text(
+                '用户旅程顺序 →',
+                style: TextStyle(
+                  fontSize: 11,
+                  letterSpacing: 0.4,
+                  color: StudioColors.subtle.withValues(alpha: 0.9),
+                ),
               ),
             ),
+            Expanded(child: _canvas()),
           ],
         ),
       ),
