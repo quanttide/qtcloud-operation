@@ -1,11 +1,18 @@
-// 运营工作台：内容、活动、用户三条导航栏，每条一组卡片。
+// 运营工作台：反馈、故事两条导航栏，每条一组卡片。
 import 'package:flutter/material.dart';
 import 'package:quanttide_operation/quanttide_operation.dart' as operation;
+
+import 'screens/feedback_page.dart';
+import 'screens/story_page.dart';
+import 'services/operation_api.dart';
 
 void main() => runApp(const OperationStudioApp());
 
 class OperationStudioApp extends StatelessWidget {
-  const OperationStudioApp({super.key});
+  const OperationStudioApp({super.key, this.api});
+
+  /// 注入的 provider 客户端，缺省连生产网关。
+  final OperationApi? api;
 
   @override
   Widget build(BuildContext context) {
@@ -15,20 +22,23 @@ class OperationStudioApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF0969DA),
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: HomePage(api: api),
     );
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.api});
+
+  /// 注入的 provider 客户端，缺省连生产网关。
+  final OperationApi? api;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  static const _sections = ['内容', '活动', '用户'];
+  late final OperationApi _api = widget.api ?? OperationApi();
   int _index = 0;
 
   @override
@@ -40,31 +50,32 @@ class _HomePageState extends State<HomePage> {
             selectedIndex: _index,
             labelType: NavigationRailLabelType.all,
             onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: [
-              for (final s in _sections)
-                NavigationRailDestination(
-                  icon: const Icon(Icons.circle_outlined),
-                  selectedIcon: const Icon(Icons.circle),
-                  label: Text(s),
-                ),
+            destinations: const [
+              NavigationRailDestination(
+                icon: Icon(Icons.chat_bubble_outline),
+                selectedIcon: Icon(Icons.chat_bubble),
+                label: Text('反馈'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.menu_book_outlined),
+                selectedIcon: Icon(Icons.menu_book),
+                label: Text('故事'),
+              ),
             ],
+            trailing: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Tooltip(
+                message: '产品运营标准库版本',
+                child: Text(
+                  'v${operation.version}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ),
           ),
           const VerticalDivider(width: 1),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_sections[_index],
-                      style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 16),
-                  const Text('卡片待接入：每个内容、每个活动、每类／每层用户各一张。'),
-                  Text('标准库 v${operation.version}',
-                      style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-            ),
+            child: _index == 0 ? FeedbackPage(api: _api) : StoryPage(api: _api),
           ),
         ],
       ),
