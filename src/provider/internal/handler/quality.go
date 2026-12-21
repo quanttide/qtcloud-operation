@@ -45,7 +45,14 @@ func loadFeedbackRules(rs *storage.RuleStorage) ([]quality.FeedbackRule, error) 
 	if rs == nil {
 		return quality.DefaultFeedbackRules(), nil
 	}
-	return rs.FeedbackRules()
+	rules, err := rs.FeedbackRules()
+	if err != nil {
+		return nil, err
+	}
+	if len(rules) == 0 {
+		log.Printf("警告：反馈质检规则为空，本次写入直接放行")
+	}
+	return rules, nil
 }
 
 // loadStoryRules 取当前用户故事规则。
@@ -53,7 +60,14 @@ func loadStoryRules(rs *storage.RuleStorage) ([]quality.StoryRule, error) {
 	if rs == nil {
 		return quality.DefaultStoryRules(), nil
 	}
-	return rs.StoryRules()
+	rules, err := rs.StoryRules()
+	if err != nil {
+		return nil, err
+	}
+	if len(rules) == 0 {
+		log.Printf("警告：用户故事质检规则为空，本次写入直接放行")
+	}
+	return rules, nil
 }
 
 // loadRelationRules 取当前关联规则。
@@ -61,7 +75,14 @@ func loadRelationRules(rs *storage.RuleStorage) ([]quality.RelationRule, error) 
 	if rs == nil {
 		return quality.DefaultRelationRules(), nil
 	}
-	return rs.RelationRules()
+	rules, err := rs.RelationRules()
+	if err != nil {
+		return nil, err
+	}
+	if len(rules) == 0 {
+		log.Printf("警告：关联质检规则为空，本次写入直接放行")
+	}
+	return rules, nil
 }
 
 // judgeFeedback 在写入反馈前跑质检；返回 false 表示已写出拒绝响应。
