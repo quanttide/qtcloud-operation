@@ -1,0 +1,160 @@
+# 发布 studio：推送 studio/* tag 时先过质量门禁，再构建 Flutter Web，
+# 用 Terraform 建桶 / CDN / DNS，上传 OSS 桶 qtcloud-operation-studio 并刷新 CDN。
+#
+# 前置：
+#   - OSS 状态桶 quanttide-terraform-state 已存在（状态键 qtcloud-operation/studio.tfstate）
+#   - 证书：acme.sh 签发 studio.operation.cloud.quanttide.com 并绑定 CDN（不入库）
+#
+# 所需 secrets（org / repo 级）：
+#   - ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET：RAM 用户 AccessKey
+
+name: Deploy Studio
+
+on:
+  push:
+    branches: ['**']
+    tags:
+      - 'studio/**'
+    paths:
+      - 'src/studio/**'
+      - '.github/workflows/deploy-studio.yml'
+  pull_request:
+    paths:
+      - 'src/studio/**'
+      - '.github/workflows/deploy-studio.yml'
+
+concurrency:
+  group: deploy-studio-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OSS_BUCKET: qtcloud-operation-studio
+  OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
+  CDN_DOMAIN: studio.operation.cloud.quanttide.com
+  TF_STATE_BUCKET: quanttide-terraform-state
+  TF_STATE_KEY: qtcloud-operation/studio.tfstate
+  TF_VAR_region: cn-hangzhou
+  TF_VAR_environment: prod
+  FLUTTER_VERSION: '3.44.9'
+
+jobs:
+  quality-gates:
+    name: Quality Gates
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/studio
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - run: flutter pub get
+      - name: Format
+        run: dart format --set-exit-if-changed --output=none .
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test
+
+  build-and-deploy:
+    name: Build Flutter Web & Deploy to OSS
+    needs: quality-gates
+    if: startsWith(github.ref, 'refs/tags/studio/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      ALICLOUD_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      ALICLOUD_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      ALICLOUD_REGION_ID: cn-hangzhou
+      TF_VAR_image: unused-by-studio
+      TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Pub get
+        working-directory: src/studio
+        run: flutter pub get
+
+      - name: Build Web
+        working-directory: src/studio
+        run: |
+          flutter build web --release --no-web-resources-cdn \
+            --dart-define=QTCLOUD_OPERATION_API_BASE_URL=https://api.quanttide.com/qtcloud-operation \
+            --dart-define=QTCLOUD_AUTH_API_BASE_URL=https://api.quanttide.com/qtcloud-auth
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.15.8'
+
+      - name: Terraform Init
+        working-directory: manifests/terraform
+        run: terraform init -input=false -backend-config=bucket=quanttide-terraform-state -backend-config=key=qtcloud-operation/studio.tfstate -backend-config=region=cn-hangzhou
+
+      - name: Terraform Validate
+        working-directory: manifests/terraform
+        run: terraform validate -no-color
+
+      - name: Terraform Apply
+        working-directory: manifests/terraform
+        run: terraform apply -input=false -auto-approve -no-color -target=alicloud_oss_bucket.studio -target=alicloud_oss_bucket_public_access_block.studio -target=alicloud_oss_bucket_acl.studio -target=alicloud_cdn_domain_new.studio -target=alicloud_cdn_domain_config.studio_https_force -target=alicloud_alidns_record.studio
+
+      - uses: manyuanrong/setup-ossutil@v3.0
+        with:
+          endpoint: ${{ env.OSS_ENDPOINT }}
+          access-key-id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          access-key-secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+
+      # 缓存策略：哈希资源长缓存；固定名入口文件必须 no-cache
+      - name: Upload Web（长缓存）
+        working-directory: src/studio
+        run: |
+          ossutil cp build/web/ oss://${{ env.OSS_BUCKET }}/ -r -f \
+            --exclude "index.html" --exclude "main.dart.js" \
+            --exclude "flutter_bootstrap.js" --exclude "flutter.js" \
+            --exclude "manifest.json" --exclude "version.json" \
+            --exclude "flutter_service_worker.js" --exclude "favicon.png" \
+            --meta "Cache-Control:public,max-age=31536000"
+
+      - name: Upload entry files（no-cache）
+        working-directory: src/studio
+        run: |
+          for f in index.html main.dart.js flutter_bootstrap.js flutter.js manifest.json version.json flutter_service_worker.js favicon.png; do
+            if [ -f "build/web/$f" ]; then
+              ossutil cp "build/web/$f" "oss://${{ env.OSS_BUCKET }}/$f" -f --meta "Cache-Control:no-cache"
+            fi
+          done
+
+      - name: Upload 404.html
+        working-directory: src/studio
+        run: |
+          printf '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404</title></head><body><h1>404 Not Found</h1><p><a href="/">返回首页</a></p></body></html>' > 404.html
+          ossutil cp 404.html oss://${{ env.OSS_BUCKET }}/404.html -f --meta "Cache-Control:no-cache"
+
+      - name: Refresh CDN
+        run: |
+          pip install aliyun-python-sdk-cdn
+          python -c "
+          from aliyunsdkcore.client import AcsClient
+          from aliyunsdkcdn.request.v20180510.RefreshObjectCachesRequest import RefreshObjectCachesRequest
+          import os
+          cli = AcsClient(os.environ['ALIYUN_ACCESS_KEY_ID'], os.environ['ALIYUN_ACCESS_KEY_SECRET'], 'cn-hangzhou')
+          req = RefreshObjectCachesRequest()
+          req.set_ObjectPath('https://${{ env.CDN_DOMAIN }}/')
+          req.set_ObjectType('Directory')
+          cli.do_action_with_exception(req)
+          "
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
