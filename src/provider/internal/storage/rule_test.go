@@ -5,8 +5,19 @@ import (
 
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 
+	"github.com/quanttide/qtcloud-operation-provider/internal/quality"
 	"github.com/quanttide/qtcloud-operation-provider/internal/storage"
 )
+
+// hasRuleKey 判断规则集里有没有某个 key，不依赖列表顺序（规则 id 是 UUID）。
+func hasRuleKey[T any](rules []T, key string, keyOf func(T) string) bool {
+	for _, r := range rules {
+		if keyOf(r) == key {
+			return true
+		}
+	}
+	return false
+}
 
 func TestRuleStorageSeedDefaultsAndPersist(t *testing.T) {
 	dir := t.TempDir()
@@ -47,15 +58,18 @@ func TestRuleStorageSeedDefaultsAndPersist(t *testing.T) {
 	if err != nil || len(relation) != 1 {
 		t.Fatalf("RelationRules = (%d, %v)，期望 1", len(relation), err)
 	}
-	if relation[0].Key != "relation.support" {
-		t.Errorf("关联规则 key = %q", relation[0].Key)
+	if !hasRuleKey(relation, "relation.support", func(r quality.RelationRule) string { return r.Key }) {
+		t.Errorf("关联规则缺 relation.support：%+v", relation)
 	}
 	maps, err := rs.MapRules()
 	if err != nil || len(maps) != 2 {
 		t.Fatalf("MapRules = (%d, %v)，期望 2", len(maps), err)
 	}
-	if maps[0].Key != "map.journey-axis" {
-		t.Errorf("地图规则 key = %q", maps[0].Key)
+	// 规则 id 是 UUID，列表顺序按 id 排，不按播种顺序：只断言键集合，不断言先后。
+	for _, want := range []string{"map.journey-axis", "map.label-shape"} {
+		if !hasRuleKey(maps, want, func(r quality.MapRule) string { return r.Key }) {
+			t.Errorf("地图规则缺 %q：%+v", want, maps)
+		}
 	}
 
 	// 换一个存储实例同一目录，规则仍在（落盘不随实例丢）。
