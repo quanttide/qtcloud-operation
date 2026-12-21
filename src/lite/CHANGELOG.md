@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.0-alpha.4] - 2026-12-21
+
 ### 新增
 
 - 账号密码登录：接 qtcloud-auth（`quanttide-auth`、`react-quanttide-auth` 0.1.2，`POST /oauth/token`），顶栏「账号 / 密码」登录、退出与账号信息重载；登录态存 localStorage，与 studio 各存一份。未登录可读，写需登录。
