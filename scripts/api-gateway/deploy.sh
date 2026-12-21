@@ -6,7 +6,7 @@
 #   export ALIYUN_ACCESS_KEY_SECRET=...
 #   QTCLOUD_OPERATION_FC=https://<fc-fn>.<region>.fcapp.run bash scripts/api-gateway/deploy.sh
 #
-# 对外路径统一为 /qtcloud-operation/{feedbacks,stories,relations,rules,healthz}，provider 后端为 /{feedbacks,stories,relations,rules,healthz}。
+# 对外路径统一为 /qtcloud-operation/{feedbacks,stories,relations,maps,rules,healthz}，provider 后端为 /{feedbacks,stories,relations,maps,rules,healthz}。
 #
 # 鉴权头必须显式透传：API 网关默认不透传 Authorization，需声明 RequestParameter
 # (Location=HEAD) 并用 ServiceParametersMap 映射到后端同名头，否则 provider 收不到凭据。
@@ -66,6 +66,11 @@ APIS=(
   "qtcloud-operation-relations-post|POST|/qtcloud-operation/relations|/relations|1"
   "qtcloud-operation-relation-detail|GET|/qtcloud-operation/relations/{id}|/relations/{id}|0"
   "qtcloud-operation-relation-detail-delete|DELETE|/qtcloud-operation/relations/{id}|/relations/{id}|1"
+  "qtcloud-operation-maps|GET|/qtcloud-operation/maps|/maps|0"
+  "qtcloud-operation-maps-post|POST|/qtcloud-operation/maps|/maps|1"
+  "qtcloud-operation-map-detail|GET|/qtcloud-operation/maps/{id}|/maps/{id}|0"
+  "qtcloud-operation-map-detail-put|PUT|/qtcloud-operation/maps/{id}|/maps/{id}|1"
+  "qtcloud-operation-map-detail-delete|DELETE|/qtcloud-operation/maps/{id}|/maps/{id}|1"
   "qtcloud-operation-rules|GET|/qtcloud-operation/rules|/rules|0|target"
   "qtcloud-operation-rules-post|POST|/qtcloud-operation/rules|/rules|1"
   "qtcloud-operation-rule-detail|GET|/qtcloud-operation/rules/{id}|/rules/{id}|0"

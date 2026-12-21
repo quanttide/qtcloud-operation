@@ -1,4 +1,5 @@
 pub mod feedback;
+pub mod map;
 pub mod relation;
 pub mod rule;
 pub mod story;

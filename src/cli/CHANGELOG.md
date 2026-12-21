@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 新增
+
+- `map` 子命令：`list` / `get` / `create --json` / `update --json` / `delete`，对齐 provider `/maps` 用户故事地图；`create`／`update` 可带 `--business`、`--product`；标准库 `quanttide-operation` 升到 0.1.3（新增 `StoryMap`）。
+
 ## [0.1.1-alpha.1] - 2026-12-21
 
 首个 alpha。在 0.1.0 基础上增加质检规则子命令，对齐 provider `/rules`。

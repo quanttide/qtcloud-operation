@@ -1,6 +1,6 @@
 ---
 name: qtcloud-operation
-description: 量潮产品运营云的收录与提炼规程。把口述原话切成一条条反馈入库，再提炼为用户故事并建立关联。当用户要收集或加工反馈、梳理用户故事、管理反馈—故事关联、查看或维护质检规则，或调用 qtcloud-operation 命令的 feedback／story／relation／rule 子命令时使用。
+description: 量潮产品运营云的收录与提炼规程。把口述原话切成一条条反馈入库，再提炼为用户故事、建立关联并整理用户故事地图。当用户要收集或加工反馈、梳理用户故事、管理反馈—故事关联、整理用户故事地图、查看或维护质检规则，或调用 qtcloud-operation 命令的 feedback／story／relation／map／rule 子命令时使用。
 ---
 
 # qtcloud-operation
@@ -12,6 +12,7 @@ description: 量潮产品运营云的收录与提炼规程。把口述原话切�
 - 反馈是原话的容器，只存证据，一字不改。
 - 用户故事是结论的容器，只存提炼出的谁、要什么、为什么和验收。
 - 关联只记配对，哪条反馈支撑哪条故事，不复制两边正文。
+- 用户故事地图把已建档故事排到用户旅程的位置上，只记位置，不抄正文。
 
 原话是证据，故事是结论。证据不加工，结论不冒充证据。
 
@@ -82,6 +83,20 @@ qtcloud-operation relation delete <id>
 ```
 
 两头都必须已建档，否则 `400 invalid_request`；同一对重复连接返回 `409 duplicate_relation`。关联没有 `update`，要换组合先删再建。
+
+## 整理用户故事地图
+
+地图只排已建档的用户故事，不排反馈；只记位置，不抄正文。横轴是用户旅程，`journeys` 的 `parent` 分层、同级按数组顺序从左向右；纵轴是优先级，同一旅程位置下的故事按 `placements` 数组顺序从上向下，不另存优先级数值。地图不存总结或交付切片。
+
+地图与旅程位置的 `id` 是 UUID，落点 `story_id` 用 `story list` 里的故事 ID。落点故事必须已建档，同一故事在一张图里只占一个位置，`parent` 必须指向同图位置且不成环；数组顺序原样落库。地图 `id` 与审计四键由服务端生成，`business`／`product` 标范围。地图没有 `name`、`label`，图名取范围名；空旅程位置保留，删图不删故事，改删限建档人。
+
+```bash
+qtcloud-operation map create --business <业务> --product <产品> --json '{"journeys":[{"id":"<UUID>","label":"收录反馈","parent":null}],"placements":[{"story_id":"<故事 ID>","journey_id":"<UUID>"}]}'
+qtcloud-operation map list
+qtcloud-operation map get <id>
+qtcloud-operation map update <id> --json '<整份地图 JSON>'
+qtcloud-operation map delete <id>
+```
 
 ## 质检规则
 

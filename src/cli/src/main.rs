@@ -41,6 +41,11 @@ enum Commands {
         #[command(subcommand)]
         cmd: commands::relation::RelationCmd,
     },
+    /// 用户故事地图管理
+    Map {
+        #[command(subcommand)]
+        cmd: commands::map::MapCmd,
+    },
     /// 质检规则管理
     Rule {
         #[command(subcommand)]
@@ -58,6 +63,7 @@ fn main() {
         Commands::Feedback { cmd } => commands::feedback::run(&api, cmd),
         Commands::Story { cmd } => commands::story::run(&api, cmd),
         Commands::Relation { cmd } => commands::relation::run(&api, cmd),
+        Commands::Map { cmd } => commands::map::run(&api, cmd),
         Commands::Rule { cmd } => commands::rule::run(&api, cmd),
     };
 

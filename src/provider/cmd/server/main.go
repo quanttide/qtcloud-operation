@@ -70,6 +70,7 @@ func main() {
 	fh := handler.NewFeedbackHandler(feedbackStore, ruleStorage, judge, auth, cfg.AuthOff)
 	sh := handler.NewStoryHandler(storyStore, ruleStorage, judge, auth, cfg.AuthOff)
 	rh := handler.NewRelationHandler(storage.NewRelationStore(st), feedbackStore, storyStore, ruleStorage, judge, auth, cfg.AuthOff)
+	mh := handler.NewMapHandler(storage.NewMapStore(st), storyStore, auth, cfg.AuthOff)
 	rulesH := handler.NewRuleHandler(ruleStorage, auth, cfg.AuthOff)
 
 	app := server.New()
@@ -87,6 +88,7 @@ func main() {
 	fh.Register(app.Mux)
 	sh.Register(app.Mux)
 	rh.Register(app.Mux)
+	mh.Register(app.Mux)
 	rulesH.Register(app.Mux)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
