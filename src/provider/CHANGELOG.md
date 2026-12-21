@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.1-rc.3] - 2026-12-21
+
+### 修复
+
+- 默认规则播种用 `target/key` 派生的固定 UUID v5 作记录 id：多个实例同时启动播种落到同一条记录，不再插出重复规则键；补 `TestRuleStorageSeedDefaultsIsConcurrentSafe` 回归
+
 ## [0.1.1-rc.2] - 2026-12-21
 
 ### 变更
