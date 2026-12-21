@@ -6,6 +6,8 @@
 
 ### Added
 
+- studio：侧边导航改为反馈、故事两个基本单元；标准库升到 `quanttide_operation` 0.1.2，只读接 provider `/feedbacks`、`/stories`、`/relations`（故事详情按关联列出来源反馈）
+
 - provider `0.1.0`、cli `0.1.0`：**首个正式版**。`/feedbacks`、`/stories`、`/relations` 三条路径冻结，cli 三套子命令齐；线上数据 24 条反馈、23 条故事、24 条关联
 
 - provider `0.1.0-rc.2`：接口与 rc.1 一致，用于验证 CI 动作升级；`deploy-provider.yml` 补 GitHub Release 环节（`provider/*` tag 自动建 Release，与 `cli/*` 同款）

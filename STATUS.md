@@ -11,7 +11,7 @@
 | Lite (`src/lite`) | 0.1.0-alpha.3 | 「反馈」页接 provider，反馈模型复用标准库 |
 | Site (`src/site`) | — | 骨架已起，页面未定 |
 | Provider (`src/provider`) | 0.1.0 | 反馈、用户故事、反馈—故事关联三套 CRUD + 账号系统：读公开，写需登录用户，改删限本人；平台层可选 business／product |
-| Studio (`src/studio`) | — | 骨架已起，已引入标准库 |
+| Studio (`src/studio`) | — | 反馈、故事两条导航，只读接 provider（`/feedbacks`、`/stories`、`/relations`），标准库 0.1.2 |
 | Docs (`docs`) | — | 已起站，内容待补 |
 
 版本号归项目负责人定，本文件只记现状。
