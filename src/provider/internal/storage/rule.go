@@ -2,6 +2,8 @@
 package storage
 
 import (
+	"crypto/sha1"
+	"fmt"
 	"time"
 
 	"github.com/quanttide/qtcloud-operation-provider/internal/quality"
@@ -137,12 +139,24 @@ func (s *RuleStorage) SeedDefaults() (int, error) {
 
 	count := 0
 	for _, rec := range records {
-		if _, err := s.col.Create(rec); err != nil {
+		// 固定 id：同一 target+key 永远落到同一条记录，两个实例同时启动播种
+		// 也不会插出重复规则。
+		rec.ID = seedRuleID(rec.Target, rec.Key)
+		if err := s.col.Put(rec.ID, rec); err != nil {
 			return count, err
 		}
 		count++
 	}
 	return count, nil
+}
+
+// seedRuleID 把 target 与 key 派生为固定的 UUID v5，用作默认规则记录的 id。
+func seedRuleID(target, key string) string {
+	sum := sha1.Sum([]byte(target + "/" + key))
+	b := sum[:16]
+	b[6] = (b[6] & 0x0f) | 0x50
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
 // FeedbackRules 把存储里的反馈规则转成质检包使用的规则集。

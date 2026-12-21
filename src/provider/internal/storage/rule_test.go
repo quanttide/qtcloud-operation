@@ -1,6 +1,7 @@
 package storage_test
 
 import (
+	"sync"
 	"testing"
 
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
@@ -116,5 +117,50 @@ func TestRuleStorageSeedFillsMissingTargetOnly(t *testing.T) {
 	}
 	if rules, err := rs.MapRules(); err != nil || len(rules) != 2 {
 		t.Fatalf("地图规则未补：count=%d err=%v", len(rules), err)
+	}
+}
+
+// 两个实例同时启动播种：默认规则用固定 id，落成同一条记录，不出现重复键。
+func TestRuleStorageSeedDefaultsIsConcurrentSafe(t *testing.T) {
+	dir := t.TempDir()
+	newStore := func() *storage.RuleStorage {
+		st, err := corestorage.New(corestorage.Config{Driver: "file", Path: dir})
+		if err != nil {
+			t.Fatalf("storage init: %v", err)
+		}
+		t.Cleanup(func() { _ = st.Close() })
+		return storage.NewRuleStorage(st)
+	}
+
+	stores := []*storage.RuleStorage{newStore(), newStore()}
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for _, rs := range stores {
+		wg.Add(1)
+		go func(rs *storage.RuleStorage) {
+			defer wg.Done()
+			<-start
+			if _, err := rs.SeedDefaults(); err != nil {
+				t.Errorf("SeedDefaults: %v", err)
+			}
+		}(rs)
+	}
+	close(start)
+	wg.Wait()
+
+	items, err := stores[0].List()
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	if len(items) != 9 {
+		t.Fatalf("并发播种后规则条数 = %d，期望 9", len(items))
+	}
+	seen := make(map[string]bool, len(items))
+	for _, it := range items {
+		key := it.Target + "/" + it.Key
+		if seen[key] {
+			t.Fatalf("重复规则：%s", key)
+		}
+		seen[key] = true
 	}
 }
