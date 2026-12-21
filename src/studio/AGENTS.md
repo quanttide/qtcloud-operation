@@ -8,4 +8,4 @@
 
 ## 现状
 
-两条导航与卡片已起，只读接 provider（`GET /feedbacks`、`/stories`、`/relations`），标准库 `quanttide_operation` 0.1.2；写操作待接 qtcloud-auth 登录态。
+两条导航与卡片已起，功能对齐 cli：反馈／故事 CRUD、关联增删、平台层 `business`／`product`；读公开，写需在右上角粘贴 qtcloud-auth 访问令牌。标准库 `quanttide_operation` 0.1.2。线上 `studio.operation.cloud.quanttide.com`，`studio/*` tag 经 `.github/workflows/deploy-studio.yml` 发布。

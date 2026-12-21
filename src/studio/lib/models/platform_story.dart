@@ -31,8 +31,8 @@ class PlatformStory {
 
   /// 从 provider 返回的 JSON 解析。
   factory PlatformStory.fromJson(Map<String, dynamic> json) => PlatformStory(
-        story: Story.fromJson(json),
-        business: json['business'] as String?,
-        product: json['product'] as String?,
-      );
+    story: Story.fromJson(json),
+    business: json['business'] as String?,
+    product: json['product'] as String?,
+  );
 }

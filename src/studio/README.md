@@ -4,4 +4,11 @@
 
 ## 现状
 
-两条导航（反馈、故事）与卡片已起，只读接 provider：反馈卡片展示原话摘要，点开看全文与审计；故事卡片展示故事名与能力摘要，详情列三段、验收，并按 `FeedbackToStory` 列出来源反馈。标准库 `quanttide_operation` 0.1.2。
+功能对齐 cli：
+
+- 反馈：列表、详情、新建、局部编辑、删除（含可选 `business`／`product`）；
+- 故事：列表、详情、新建、编辑、删除（三段式与验收条件表单）；
+- 关联：在故事详情里查看、建立、断开与反馈的关联；
+- 读公开免登录；写操作在右上角粘贴 qtcloud-auth 访问令牌后进行，令牌存浏览器 localStorage。
+
+标准库 `quanttide_operation` 0.1.2。线上地址 `https://studio.operation.cloud.quanttide.com`，由 `studio/*` tag 经 `.github/workflows/deploy-studio.yml` 发布。

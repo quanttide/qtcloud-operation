@@ -5,6 +5,8 @@
 | 目录 | 职责 |
 | :--- | :--- |
 | `lib/screens/` | 反馈、故事各自的页面与卡片 |
-| `lib/widgets/` | 复用组件（摘要、错误提示与重试） |
+| `lib/widgets/` | 复用组件（登录、表单、确认、摘要、错误提示与重试） |
 | `lib/models/` | 平台记录包装：标准库模型加平台层 `business`／`product` |
-| `lib/services/` | 对接 provider 的只读取数 |
+| `lib/services/` | provider 客户端（读写）、身份云校验与令牌存储 |
+
+Flutter Web 构建与线上部署：`web/`（含自托管回退字体）、`manifests/terraform/studio.tf`、`.github/workflows/deploy-studio.yml`。

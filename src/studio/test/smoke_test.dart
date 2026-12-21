@@ -32,4 +32,21 @@ void main() {
     expect(find.textContaining('课程负责人'), findsOneWidget);
     expect(find.textContaining('在没有这个平台之前'), findsOneWidget);
   });
+
+  testWidgets('粘贴令牌登录后显示当前账号', (tester) async {
+    final backend = FakeBackend();
+    await tester.pumpWidget(
+      OperationStudioApp(api: backend.api(), authApi: fakeAuthApi()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('登录'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), testToken);
+    await tester.tap(find.widgetWithText(FilledButton, '登录'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('已登录：测试员'), findsOneWidget);
+    expect(find.text('退出'), findsOneWidget);
+  });
 }

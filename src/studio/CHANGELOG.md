@@ -4,8 +4,9 @@
 
 ## [Unreleased]
 
-- 骨架初始化：NavigationRail 两条导航（反馈、故事）与冒烟测试
-- 引入产品运营标准库 `quanttide_operation` 0.1.2（审计四键与反馈—用户故事关联模型）
-- 侧边导航由内容／活动／用户改为反馈、故事两个基本单元
-- 新增只读 provider 客户端（`GET /feedbacks`、`/stories`、`/relations`）与平台记录包装（保留可选 `business`／`product`）
-- 反馈卡片展示原话摘要与全文、审计行；故事卡片展示故事名与能力摘要，详情列三段、验收与由 `FeedbackToStory` 关联的来源反馈
+- 侧边导航改为反馈、故事两个基本单元
+- 功能对齐 cli：反馈／故事列表、详情、新建、更新、删除（含可选 `business`／`product`），关联的查看、建立、断开
+- 登录：右上角粘贴 qtcloud-auth 访问令牌并校验 `/userinfo`，令牌存浏览器 localStorage；写请求带 `Authorization: Bearer`
+- provider 客户端支持读写；平台记录包装保留可选 `business`／`product`
+- 补 Flutter Web 平台（`web/`，自托管中文回退字体）；`manifests/terraform/studio.tf` 与 `.github/workflows/deploy-studio.yml` 上线 `studio.operation.cloud.quanttide.com`
+- 标准库 `quanttide_operation` 0.1.2（审计四键与反馈—用户故事关联模型）；测试覆盖读、写、关联、鉴权与未登录提示
