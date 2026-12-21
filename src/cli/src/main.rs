@@ -41,6 +41,11 @@ enum Commands {
         #[command(subcommand)]
         cmd: commands::relation::RelationCmd,
     },
+    /// 质检规则管理
+    Rule {
+        #[command(subcommand)]
+        cmd: commands::rule::RuleCmd,
+    },
 }
 
 fn main() {
@@ -53,6 +58,7 @@ fn main() {
         Commands::Feedback { cmd } => commands::feedback::run(&api, cmd),
         Commands::Story { cmd } => commands::story::run(&api, cmd),
         Commands::Relation { cmd } => commands::relation::run(&api, cmd),
+        Commands::Rule { cmd } => commands::rule::run(&api, cmd),
     };
 
     match output {

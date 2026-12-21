@@ -1,6 +1,6 @@
 ---
 name: qtcloud-operation
-description: 量潮产品运营云的收录与提炼规程。把口述原话切成一条条反馈入库，再提炼为用户故事并建立关联。当用户要收集或加工反馈、梳理用户故事、管理反馈—故事关联，或调用 qtcloud-operation 命令的 feedback／story／relation 子命令时使用。
+description: 量潮产品运营云的收录与提炼规程。把口述原话切成一条条反馈入库，再提炼为用户故事并建立关联。当用户要收集或加工反馈、梳理用户故事、管理反馈—故事关联、查看或维护质检规则，或调用 qtcloud-operation 命令的 feedback／story／relation／rule 子命令时使用。
 ---
 
 # qtcloud-operation
@@ -26,7 +26,7 @@ qtcloud-auth whoami
 
 `list`、`get` 公开可读；`create`、`update`、`delete` 需要登录。默认连 `https://api.quanttide.com/qtcloud-operation`；本地联调带 `--base-url`，令牌可用 `--token` 或环境变量 `QTCLOUD_TOKEN` 覆盖。studio 里在右上角粘贴同一访问令牌即可写入。
 
-修改和删除只认建档人，账号对不上返回 `403 not_author`。同一批反馈、故事和关联用同一账号提交。
+反馈、故事和关联的修改与删除只认建档人，账号对不上返回 `403 not_author`，同一批内容用同一账号提交。质检规则是共享标准，登录即可改删，不按建档人限制。
 
 ## 收集反馈
 
@@ -83,11 +83,27 @@ qtcloud-operation relation delete <id>
 
 两头都必须已建档，否则 `400 invalid_request`；同一对重复连接返回 `409 duplicate_relation`。关联没有 `update`，要换组合先删再建。
 
+## 质检规则
+
+写入反馈、用户故事或关联前，provider 按目标层的规则调用大模型质检，不合格立即拒绝，不落库。规则是云端的共享标准，不在本地另存副本；写入前先看目标层的当前规则，按规则自检。
+
+```bash
+qtcloud-operation rule list --target feedback
+qtcloud-operation rule get <id>
+qtcloud-operation rule create --target feedback --key feedback.example --title 规则标题 --question '判定问题' --severity hard
+qtcloud-operation rule update <id> --target feedback --key feedback.example --title 规则标题 --question '改后的判定问题' --severity hard
+qtcloud-operation rule delete <id>
+```
+
+规则字段是 `target`（feedback／story／relation）、全局唯一的 `key`、`title`、`question`、`severity`（hard／soft，缺省 hard）。`rule list` 可带 `--target` 过滤；`rule update` 整条替换可编辑字段，未给 `severity` 时回落到 hard。重复 `key` 返回 `409 duplicate_rule`。
+
 ## 回读与重试
 
 写之前先看列表，写之后回读详情，只信回读，不信返回提示。建档不是幂等的：超时或 5xx 先回读列表确认是否已写入，再决定是否重试，否则一次超时就是两条重复。
 
-常见错误：`401 authorization_required` 重新 `qtcloud-auth login`；`403 not_author` 换建档人账号；`400 invalid_request` 按提示补字段。
+写入被质检拦截返回 `422 quality_rejected`，响应里的 `violations` 给出违规规则键和理由；按理由修正内容后再写入，不要绕过规则。质检服务或规则读取失败返回 `503 quality_unavailable`，本次未写入，稍后重试。
+
+常见错误：`401 authorization_required` 重新 `qtcloud-auth login`；`403 not_author` 换建档人账号；`400 invalid_request` 按提示补字段；`409 duplicate_relation`／`409 duplicate_rule` 说明这对关联或这个规则键已存在。
 
 ## 合格标准与不合格处理
 

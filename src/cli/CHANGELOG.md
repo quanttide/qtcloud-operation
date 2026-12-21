@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 新增
+
+- `rule` 子命令：`list`（可选 `--target`）/ `get` / `create` / `update` / `delete`，对齐 provider `/rules` 质检规则接口；字段 `target`、`key`、`title`、`question`、`severity`，`update` 整条替换可编辑字段。
+
 ## [0.1.0] - 2026-12-21
 
 首个正式版。命令与 `0.1.0-rc.3` 一致，只把版本号收口。

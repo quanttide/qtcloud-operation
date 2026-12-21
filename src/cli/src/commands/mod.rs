@@ -1,5 +1,6 @@
 pub mod feedback;
 pub mod relation;
+pub mod rule;
 pub mod story;
 
 /// 审计信息合成一行：只列有值的键，存量记录未回填时不显示占位。
