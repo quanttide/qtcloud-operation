@@ -88,7 +88,7 @@ qtcloud-operation relation delete <id>
 
 地图只排已建档的用户故事，不排反馈；只记位置，不抄正文。横轴是用户旅程，`journeys` 的 `parent` 分层、同级按数组顺序从左向右；纵轴是优先级，同一旅程位置下的故事按 `placements` 数组顺序从上向下，不另存优先级数值。地图不存总结或交付切片。
 
-地图与旅程位置的 `id` 是 UUID，落点 `story_id` 用 `story list` 里的故事 ID。落点故事必须已建档，同一故事在一张图里只占一个位置，`parent` 必须指向同图位置且不成环；数组顺序原样落库。地图 `id` 与审计四键由服务端生成，`business`／`product` 标范围。地图没有 `name`、`label`，图名取范围名；空旅程位置保留，删图不删故事，改删限建档人。
+地图与旅程位置的 `id` 是 UUID，落点 `story_id` 用 `story list` 里的故事 ID。落点故事必须已建档，同一故事在一张图里只占一个位置，`parent` 必须指向同图位置且不成环；数组顺序原样落库。地图 `id` 与审计四键由服务端生成。地图没有 `name`、`label`，图名取范围名：`business` 与 `product` 必填，一范围一图，同一业务、同一产品只能有一张图，重复建或改成已有范围返回 `409 duplicate_map`；空旅程位置保留，删图不删故事，改删限建档人。
 
 ```bash
 qtcloud-operation map create --business <业务> --product <产品> --json '{"journeys":[{"id":"<UUID>","label":"收录反馈","parent":null}],"placements":[{"story_id":"<故事 ID>","journey_id":"<UUID>"}]}'

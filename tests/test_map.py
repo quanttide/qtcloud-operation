@@ -111,6 +111,10 @@ def test_map_create_get_list_update_delete(cli, provider) -> None:
         rid,
         "--json",
         json.dumps(updated_payload, ensure_ascii=False),
+        "--business",
+        "qtcloud",
+        "--product",
+        "qtcloud-course",
     ).stdout
     assert updated_out.strip() == f"已更新用户故事地图 {rid}"
     after = json.loads((provider["data_dir"] / "maps" / f"{rid}.json").read_text(encoding="utf-8"))
@@ -126,6 +130,10 @@ def test_map_create_get_list_update_delete(cli, provider) -> None:
         "create",
         "--json",
         json.dumps(bad, ensure_ascii=False),
+        "--business",
+        "qtcloud",
+        "--product",
+        "qtcloud-operation",
         expect_ok=False,
     )
     assert rejected.returncode != 0
@@ -136,3 +144,58 @@ def test_map_create_get_list_update_delete(cli, provider) -> None:
     gone = cli("map", "get", rid, expect_ok=False)
     assert gone.returncode != 0
     assert "not_found" in gone.stderr
+
+
+def test_map_scope_required_and_unique(cli, provider) -> None:
+    """一范围一图：缺业务或产品就地拒收，同范围第二张由 provider 拒收。"""
+    sid = _story_id(cli)
+    payload = json.dumps(_map_payload(sid), ensure_ascii=False)
+
+    # 缺范围：cli 先拦，请求不出门，也不落盘。
+    for flags in ([], ["--business", "qtcloud"], ["--product", "qtcloud-operation"]):
+        missing = cli("map", "create", "--json", payload, *flags, expect_ok=False)
+        assert missing.returncode != 0
+        assert "一范围一图" in missing.stderr
+    maps_dir = provider["data_dir"] / "maps"
+    assert not maps_dir.exists() or not any(maps_dir.iterdir())
+
+    first = cli(
+        "map",
+        "create",
+        "--json",
+        payload,
+        "--business",
+        "qtcloud",
+        "--product",
+        "qtcloud-operation",
+    ).stdout
+    rid = _created_id(first, r"^已创建用户故事地图 ([0-9a-f-]+)$")
+
+    # 同范围第二张：provider 409 duplicate_map。
+    again = cli(
+        "map",
+        "create",
+        "--json",
+        payload,
+        "--business",
+        "qtcloud",
+        "--product",
+        "qtcloud-operation",
+        expect_ok=False,
+    )
+    assert again.returncode != 0
+    assert "duplicate_map" in again.stderr
+
+    # 换产品、换业务各能建一张。
+    for business, product in (("qtcloud", "qtcloud-course"), ("qtclass", "qtcloud-operation")):
+        other = cli(
+            "map",
+            "create",
+            "--json",
+            payload,
+            "--business",
+            business,
+            "--product",
+            product,
+        ).stdout
+        assert _created_id(other, r"^已创建用户故事地图 ([0-9a-f-]+)$") != rid

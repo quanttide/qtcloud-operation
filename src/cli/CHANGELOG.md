@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- `map create`、`map update` 前置校验范围：`business` 与 `product` 必填（`--business`、`--product` 或在 JSON 里带上），缺失就地报错，不再空跑一趟 provider；与 provider 「一范围一图」对齐，重复范围由 provider 回 `409 duplicate_map`。
+
 ## [0.1.1-beta.1] - 2026-12-21
 
 首个 beta。在 0.1.1-alpha.1 的基础上增加用户故事地图子命令。

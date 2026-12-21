@@ -20,6 +20,9 @@ const (
 	mapJourney1 = "b3c1d2e4-5f6a-4b7c-8d9e-0f1a2b3c4d5e"
 	mapJourney2 = "c4d2e3f5-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
 	mapJourney3 = "d5e3f4a6-7b8c-4d9e-8f0a-2b3c4d5e6f70"
+
+	mapBusiness = "qtcloud"
+	mapProduct  = "qtcloud-operation"
 )
 
 var mapUUIDPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -62,8 +65,14 @@ func mapJourneys() []quanttide_operation.Journey {
 	}
 }
 
+// mapPayload 拼一张合法地图：默认带业务与产品，一范围一图。
 func mapPayload(journeys []quanttide_operation.Journey, placements []quanttide_operation.Placement) map[string]any {
-	return map[string]any{"journeys": journeys, "placements": placements}
+	return map[string]any{
+		"journeys":   journeys,
+		"placements": placements,
+		"business":   mapBusiness,
+		"product":    mapProduct,
+	}
 }
 
 func doMapRequest(t *testing.T, mux *http.ServeMux, method, path, bearer string, payload any) *httptest.ResponseRecorder {
@@ -265,5 +274,77 @@ func TestMapUpdateDeleteRequiresAuthor(t *testing.T) {
 	}
 	if w = doAuth(mux, http.MethodGet, "/maps/"+id, "", ""); w.Code != http.StatusNotFound {
 		t.Fatalf("删后仍能取到：status = %d", w.Code)
+	}
+}
+
+// 一范围一图：缺业务或产品拒收，同一业务同一产品只允许一张图，改地图撞别人范围也拒收。
+func TestMapScopeRequiredAndUnique(t *testing.T) {
+	mux, _ := newMapServer(t)
+	sid := createMapStory(t, mux, "")
+	journeys := mapJourneys()
+	placements := []quanttide_operation.Placement{{StoryID: sid, JourneyID: mapJourney1}}
+
+	bare := func(business, product string) map[string]any {
+		payload := map[string]any{"journeys": journeys, "placements": placements}
+		if business != "" {
+			payload["business"] = business
+		}
+		if product != "" {
+			payload["product"] = product
+		}
+		return payload
+	}
+
+	// 缺范围不落库。
+	for _, tc := range []struct {
+		name              string
+		business, product string
+	}{
+		{"缺业务与产品", "", ""},
+		{"缺业务", "", mapProduct},
+		{"缺产品", mapBusiness, ""},
+		{"业务只有空白", "   ", mapProduct},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := doMapRequest(t, mux, http.MethodPost, "/maps", "", bare(tc.business, tc.product))
+			if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "invalid_request") {
+				t.Fatalf("status = %d, body=%s", w.Code, w.Body.String())
+			}
+		})
+	}
+	if w := request(t, mux, http.MethodGet, "/maps", ""); strings.TrimSpace(w.Body.String()) != "[]" {
+		t.Fatalf("缺范围的地图不应落库：body=%s", w.Body.String())
+	}
+
+	// 同范围第二张拒收；换产品或换业务可以。
+	first := doMapRequest(t, mux, http.MethodPost, "/maps", "", bare(mapBusiness, mapProduct))
+	if first.Code != http.StatusCreated {
+		t.Fatalf("建第一张 status = %d, body=%s", first.Code, first.Body.String())
+	}
+	firstID, _ := decodeObject(t, first)["id"].(string)
+
+	again := doMapRequest(t, mux, http.MethodPost, "/maps", "", bare(mapBusiness, mapProduct))
+	if again.Code != http.StatusConflict || !strings.Contains(again.Body.String(), "duplicate_map") {
+		t.Fatalf("同范围应 409 duplicate_map：status=%d body=%s", again.Code, again.Body.String())
+	}
+	otherProduct := doMapRequest(t, mux, http.MethodPost, "/maps", "", bare(mapBusiness, "qtcloud-course"))
+	if otherProduct.Code != http.StatusCreated {
+		t.Fatalf("换产品 status = %d, body=%s", otherProduct.Code, otherProduct.Body.String())
+	}
+	otherID, _ := decodeObject(t, otherProduct)["id"].(string)
+	if w := doMapRequest(t, mux, http.MethodPost, "/maps", "", bare("qtclass", mapProduct)); w.Code != http.StatusCreated {
+		t.Fatalf("换业务 status = %d, body=%s", w.Code, w.Body.String())
+	}
+
+	// 原范围再改照常成功；改成别人占着的范围拒收；更新清空产品拒收。
+	if w := doMapRequest(t, mux, http.MethodPut, "/maps/"+firstID, "", bare(mapBusiness, mapProduct)); w.Code != http.StatusOK {
+		t.Fatalf("原范围更新 status = %d, body=%s", w.Code, w.Body.String())
+	}
+	clash := doMapRequest(t, mux, http.MethodPut, "/maps/"+otherID, "", bare(mapBusiness, mapProduct))
+	if clash.Code != http.StatusConflict || !strings.Contains(clash.Body.String(), "duplicate_map") {
+		t.Fatalf("更新撞范围应 409：status=%d body=%s", clash.Code, clash.Body.String())
+	}
+	if w := doMapRequest(t, mux, http.MethodPut, "/maps/"+otherID, "", bare(mapBusiness, "")); w.Code != http.StatusBadRequest {
+		t.Fatalf("更新清空产品应 400：status=%d body=%s", w.Code, w.Body.String())
 	}
 }

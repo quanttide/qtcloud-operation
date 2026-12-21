@@ -20,10 +20,10 @@ pub enum MapCmd {
         /// 用户故事地图 JSON（journeys / placements）
         #[arg(long)]
         json: String,
-        /// 业务标记（平台层元数据，可选）
+        /// 业务标记（一范围一图，必填）
         #[arg(long)]
         business: Option<String>,
-        /// 产品标记（平台层元数据，可选）
+        /// 产品标记（一范围一图，必填）
         #[arg(long)]
         product: Option<String>,
     },
@@ -34,10 +34,10 @@ pub enum MapCmd {
         /// 用户故事地图 JSON（整份 journeys / placements）
         #[arg(long)]
         json: String,
-        /// 业务标记
+        /// 业务标记（一范围一图，必填）
         #[arg(long)]
         business: Option<String>,
-        /// 产品标记
+        /// 产品标记（一范围一图，必填）
         #[arg(long)]
         product: Option<String>,
     },
@@ -69,6 +69,17 @@ fn merge_scope(
 
 fn into_story_map(v: &Value) -> Result<StoryMap, String> {
     serde_json::from_value(v.clone()).map_err(|e| format!("用户故事地图格式不符: {e}"))
+}
+
+/// provider 规定一范围一图：缺业务或产品就地拒收，不等 400 回来。
+fn require_scope(body: &Value) -> Result<(), String> {
+    if text(body, "business").trim().is_empty() || text(body, "product").trim().is_empty() {
+        return Err(
+            "地图必须带 business 与 product（一范围一图）：用 --business、--product 指定，或在 JSON 里带上"
+                .to_string(),
+        );
+    }
+    Ok(())
 }
 
 fn text<'a>(v: &'a Value, key: &str) -> &'a str {
@@ -109,6 +120,7 @@ pub fn run(api: &ApiClient, cmd: MapCmd) -> Result<String, String> {
         } => {
             let mut body = parse_json(&json)?;
             merge_scope(&mut body, business, product)?;
+            require_scope(&body)?;
             let v = api.post("maps", &body)?;
             let id = text(&v, "id");
             Ok(format!("已创建用户故事地图 {id}"))
@@ -121,6 +133,7 @@ pub fn run(api: &ApiClient, cmd: MapCmd) -> Result<String, String> {
         } => {
             let mut body = parse_json(&json)?;
             merge_scope(&mut body, business, product)?;
+            require_scope(&body)?;
             let v = api.put(&format!("maps/{id}"), &body)?;
             let rid = match text(&v, "id") {
                 "" => id,
@@ -137,7 +150,7 @@ pub fn run(api: &ApiClient, cmd: MapCmd) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{into_story_map, merge_scope};
+    use super::{into_story_map, merge_scope, require_scope};
     use serde_json::json;
 
     #[test]
@@ -180,5 +193,20 @@ mod tests {
     fn merge_scope_rejects_non_object() {
         let mut body = json!([1, 2]);
         assert!(merge_scope(&mut body, None, None).is_err());
+    }
+
+    #[test]
+    fn require_scope_needs_both_fields() {
+        let none = json!({"journeys": [], "placements": []});
+        assert!(require_scope(&none).is_err());
+
+        let only_business = json!({"business": "qtcloud"});
+        assert!(require_scope(&only_business).is_err());
+
+        let blank = json!({"business": "qtcloud", "product": "  "});
+        assert!(require_scope(&blank).is_err());
+
+        let both = json!({"business": "qtcloud", "product": "qtcloud-operation"});
+        assert!(require_scope(&both).is_ok());
     }
 }

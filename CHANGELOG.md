@@ -6,6 +6,8 @@
 
 ### Added
 
+- provider `0.1.1-beta.2`、cli `0.1.1-beta.2`：用户故事地图按「一范围一图」收口，`business` 与 `product` 必填，同一业务、同一产品只允许一张图（重复 `409 duplicate_map`），cli 侧同步前置校验
+
 - studio `0.1.0-beta.5`：导航新增「地图」，对齐 provider `/maps` 用户故事地图（列表、二维视图、点开故事详情、新建／编辑／删除）；标准库 `quanttide_operation` 升到 0.1.3
 
 - provider `0.1.1-beta.1`、cli `0.1.1-beta.1`：新增用户故事地图，provider 加 `/maps` CRUD（复用 toolkit v0.1.3 `StoryMap`，带 `business`／`product`），cli 加 `map` 子命令；网关补 `/qtcloud-operation/maps` 五条路径

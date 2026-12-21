@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
@@ -78,6 +79,12 @@ func (h *MapHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.ID = id
+	if !normalizeScope(w, &in) {
+		return
+	}
+	if !h.checkScopeFree(w, in.Business, in.Product, "") {
+		return
+	}
 	if !validateMap(w, h.stories, &in.StoryMap) {
 		return
 	}
@@ -119,6 +126,12 @@ func (h *MapHandler) Update(w http.ResponseWriter, r *http.Request) {
 	item.Placements = in.Placements
 	item.Business = in.Business
 	item.Product = in.Product
+	if !normalizeScope(w, item) {
+		return
+	}
+	if !h.checkScopeFree(w, item.Business, item.Product, id) {
+		return
+	}
 	if !validateMap(w, h.stories, &item.StoryMap) {
 		return
 	}
@@ -154,6 +167,39 @@ func (h *MapHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteNoContent(w)
+}
+
+// normalizeScope 规整并校验地图范围：一范围一图，图名取范围名，业务与产品都不能缺。
+func normalizeScope(w http.ResponseWriter, m *storage.MapRecord) bool {
+	m.Business = strings.TrimSpace(m.Business)
+	m.Product = strings.TrimSpace(m.Product)
+	if m.Business == "" || m.Product == "" {
+		writeMapInvalid(w, "地图必须带 business 与 product：一范围一图，图名取范围名")
+		return false
+	}
+	return true
+}
+
+// checkScopeFree 确认该范围还没有别的地图：同一业务、同一产品只能有一张图。
+//
+// excludeID 是正在改的地图，判重时跳过自己。
+func (h *MapHandler) checkScopeFree(w http.ResponseWriter, business, product, excludeID string) bool {
+	items, err := h.store.List()
+	if err != nil {
+		writeMapStoreError(w, err)
+		return false
+	}
+	for _, it := range items {
+		if it.ID == excludeID {
+			continue
+		}
+		if it.Business == business && it.Product == product {
+			httpx.WriteError(w, httpx.Flat, http.StatusConflict, "duplicate_map",
+				fmt.Sprintf("该范围已有用户故事地图：%s（%s / %s）", it.ID, business, product))
+			return false
+		}
+	}
+	return true
 }
 
 // validateMap 校验地图形状与落点引用，并补齐空数组。
