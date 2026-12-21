@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.1-rc.1] - 2026-12-21
+
 ### 变更
 
 - 记录 id 改 UUID：core 升到 `packages/go v0.1.0-alpha.6`，`storage.NewID` 生成 UUID v4，反馈、故事、关联、规则的新建 id 与地图 id 一样是 UUID；存量 32 位 hex 记录不改写
