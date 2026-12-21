@@ -377,7 +377,7 @@ dependencies = [
 
 [[package]]
 name = "qtcloud-operation-cli"
-version = "0.1.1-beta.1"
+version = "0.1.1-beta.2"
 dependencies = [
  "clap",
  "quanttide-operation",
