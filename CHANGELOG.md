@@ -6,6 +6,8 @@
 
 ### Added
 
+- provider `0.1.1-beta.1`、cli `0.1.1-beta.1`：新增用户故事地图，provider 加 `/maps` CRUD（复用 toolkit v0.1.3 `StoryMap`，带 `business`／`product`），cli 加 `map` 子命令；网关补 `/qtcloud-operation/maps` 五条路径
+
 - studio `0.1.0-beta.4`：反馈与故事新增业务、产品分类过滤器（产品选项随业务收窄，与关键词搜索叠加）；电脑端卡片改为两列
 
 - studio `0.1.0-beta.3`：按视觉稿重做 UI 与 UX（顶栏品牌标、88px 侧栏、页头与主按钮、搜索与计数、悬浮卡片、分节详情弹窗、空状态、窄屏紧凑布局）；反馈与故事支持关键词搜索；质检规则页同款界面

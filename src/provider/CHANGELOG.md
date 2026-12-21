@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.1-beta.1] - 2026-12-21
+
 ### 新增
 
 - 用户故事地图：新增 `/maps` 与 `/maps/{id}` CRUD（读公开、写需登录、改删限建档人），复用 toolkit `StoryMap`（`id`、`journeys`、`placements` 与审计四键），另带平台层 `business`／`product`；新建与更新走 `StoryMap.Validate` 并核对落点故事已建档，数组顺序原样落库；地图 id 生成 UUID，落点 `story_id` 兼容平台 32 位 hex 故事 ID；toolkit 升到 `packages/go v0.1.3`。

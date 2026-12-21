@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+## [0.1.1-beta.1] - 2026-12-21
+
+首个 beta。在 0.1.1-alpha.1 的基础上增加用户故事地图子命令。
+
 ### 新增
 
 - `map` 子命令：`list` / `get` / `create --json` / `update --json` / `delete`，对齐 provider `/maps` 用户故事地图；`create`／`update` 可带 `--business`、`--product`；标准库 `quanttide-operation` 升到 0.1.3（新增 `StoryMap`）。
