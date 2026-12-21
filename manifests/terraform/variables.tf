@@ -50,3 +50,10 @@ variable "oss_access_key_secret" {
   type        = string
   sensitive   = true
 }
+
+variable "deepseek_api_key" {
+  description = "provider 质检调用 DeepSeek 的 API Key（由 CI 从 secrets 注入；留空则关闭质检）"
+  type        = string
+  sensitive   = true
+  default     = ""
+}

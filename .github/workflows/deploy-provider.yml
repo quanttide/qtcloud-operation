@@ -5,7 +5,8 @@
 #   - ACR 仓库 quanttide/qtcloud-operation-provider 已由主账号创建（PUBLIC，FC 免凭证直拉）
 #   - OSS 状态桶 quanttide-terraform-state 已存在（状态键 qtcloud-operation/provider.tfstate）
 # 所需 secrets（org 级）：ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET /
-#   ALIYUN_ACR_USERNAME / ALIYUN_ACR_PASSWORD / ALIYUN_ACR_REGISTRY
+#   ALIYUN_ACR_USERNAME / ALIYUN_ACR_PASSWORD / ALIYUN_ACR_REGISTRY /
+#   DEEPSEEK_API_KEY（provider 质检调 DeepSeek；缺失则质检关闭）
 #
 # 镜像 tag 用 <版本>-<短commit>，不复用同一串：FC 对同一 tag 不重拉镜像。
 
@@ -143,6 +144,7 @@ jobs:
       ALICLOUD_REGION_ID: cn-hangzhou
       TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      TF_VAR_deepseek_api_key: ${{ secrets.DEEPSEEK_API_KEY }}
     steps:
       - uses: actions/checkout@v5
 

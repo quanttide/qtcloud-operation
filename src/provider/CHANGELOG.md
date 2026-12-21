@@ -4,9 +4,11 @@
 
 ## [Unreleased]
 
+## [0.1.1-alpha.1] - 2026-12-21
+
 ### 新增
 
-- provider 内部增加 `FeedbackRule` / `StoryRule` / `RelationRule` 显式质检规则，规则以 `rules` 集合存进现有持久层（生产为 OSS），启动时集合为空则写入默认规则；新增 `/rules` 编辑接口（`GET/POST /rules`、`GET/PUT/DELETE /rules/{id}`，读公开、写需登录、改删不按建档人限制，重复 key 返回 `409 duplicate_rule`）。反馈、用户故事、关联在新建与更新时按 target 读取当前规则调 DeepSeek 判定，不合格拒绝写入（`422 quality_rejected`），质检或规则读取失败也不接收（`503 quality_unavailable`）；未配置 `DEEPSEEK_API_KEY` 时质检关闭，行为与既有一致。不改版本号。
+- provider 内部增加 `FeedbackRule` / `StoryRule` / `RelationRule` 显式质检规则，规则以 `rules` 集合存进现有持久层（生产为 OSS），启动时集合为空则写入默认规则；新增 `/rules` 编辑接口（`GET/POST /rules`、`GET/PUT/DELETE /rules/{id}`，读公开、写需登录、改删不按建档人限制，重复 key 返回 `409 duplicate_rule`）。反馈、用户故事、关联在新建与更新时按 target 读取当前规则调 DeepSeek 判定，不合格拒绝写入（`422 quality_rejected`，响应附 `violations` 规则键与理由），质检或规则读取失败也不接收（`503 quality_unavailable`）；未配置 `DEEPSEEK_API_KEY` 时质检关闭，行为与既有一致。
 
 ## [0.1.0] - 2026-12-21
 
