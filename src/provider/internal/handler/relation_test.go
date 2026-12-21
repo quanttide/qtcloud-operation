@@ -24,9 +24,9 @@ func newRelationServer(t *testing.T) *http.ServeMux {
 	fb := storage.NewFeedbackStore(st)
 	sty := storage.NewStoryStore(st)
 	mux := http.NewServeMux()
-	handler.NewFeedbackHandler(fb, nil, true).Register(mux)
-	handler.NewStoryHandler(sty, nil, true).Register(mux)
-	handler.NewRelationHandler(storage.NewRelationStore(st), fb, sty, nil, true).Register(mux)
+	handler.NewFeedbackHandler(fb, nil, nil, nil, true).Register(mux)
+	handler.NewStoryHandler(sty, nil, nil, nil, true).Register(mux)
+	handler.NewRelationHandler(storage.NewRelationStore(st), fb, sty, nil, nil, nil, true).Register(mux)
 	return mux
 }
 
@@ -113,9 +113,9 @@ func TestRelationDeleteRequiresAuthor(t *testing.T) {
 	sty := storage.NewStoryStore(st)
 	client := identity.New(authSrv.URL)
 	mux := http.NewServeMux()
-	handler.NewFeedbackHandler(fb, client, false).Register(mux)
-	handler.NewStoryHandler(sty, client, false).Register(mux)
-	handler.NewRelationHandler(storage.NewRelationStore(st), fb, sty, client, false).Register(mux)
+	handler.NewFeedbackHandler(fb, nil, nil, client, false).Register(mux)
+	handler.NewStoryHandler(sty, nil, nil, client, false).Register(mux)
+	handler.NewRelationHandler(storage.NewRelationStore(st), fb, sty, nil, nil, client, false).Register(mux)
 
 	f := doAuth(mux, http.MethodPost, "/feedbacks", "Bearer token-u1", `{"content":"原话"}`)
 	fid, _ := decodeObject(t, f)["id"].(string)

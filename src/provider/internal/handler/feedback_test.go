@@ -24,7 +24,7 @@ func newTestServer(t *testing.T) (*http.ServeMux, corestorage.Storage) {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 
-	h := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), nil, true)
+	h := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), nil, nil, nil, true)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux, st
@@ -168,7 +168,7 @@ func TestAuthenticatedUserCanWrite(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 
-	h := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), identity.New(authSrv.URL), false)
+	h := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), nil, nil, identity.New(authSrv.URL), false)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -250,7 +250,7 @@ func TestUpdateDeleteRequiresAuthor(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 
-	h := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), identity.New(authSrv.URL), false)
+	h := handler.NewFeedbackHandler(storage.NewFeedbackStore(st), nil, nil, identity.New(authSrv.URL), false)
 	mux := http.NewServeMux()
 	h.Register(mux)
 

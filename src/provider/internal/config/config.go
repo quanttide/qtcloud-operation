@@ -8,11 +8,12 @@ import (
 
 // Config 是服务端全部配置。
 type Config struct {
-	ListenAddr string // 监听地址，默认 ":8080"
-	Driver     string // 持久层驱动：file（本地）| oss（生产）
-	DataDir    string // file 驱动的数据目录（默认 ./data，不用临时目录）
-	APIBaseURL string // API 网关基址，派生写入面鉴权上游 qtcloud-auth
-	AuthOff    bool   // 关闭账号系统（仅本地联调，QTCLOUD_OPERATION_AUTH=off）
+	ListenAddr     string // 监听地址，默认 ":8080"
+	Driver         string // 持久层驱动：file（本地）| oss（生产）
+	DataDir        string // file 驱动的数据目录（默认 ./data，不用临时目录）
+	APIBaseURL     string // API 网关基址，派生写入面鉴权上游 qtcloud-auth
+	AuthOff        bool   // 关闭账号系统（仅本地联调，QTCLOUD_OPERATION_AUTH=off）
+	DeepSeekAPIKey string // DeepSeek 质检密钥；空值关闭质检（DEEPSEEK_API_KEY）
 
 	// OSS 配置（Driver=oss 时必填，QTCLOUD_OSS_* 前缀，对齐 qtcloud-crowd）
 	OSSEndpoint        string
@@ -33,6 +34,7 @@ func Load() *Config {
 		DataDir:            env.String("QTCLOUD_OPERATION_DATA_DIR", "./data"),
 		APIBaseURL:         env.BaseURL("QTCLOUD_OPERATION_API_BASE_URL", "https://api.quanttide.com"),
 		AuthOff:            env.String("QTCLOUD_OPERATION_AUTH", "on") == "off",
+		DeepSeekAPIKey:     env.String("DEEPSEEK_API_KEY", ""),
 		OSSEndpoint:        env.String("QTCLOUD_OSS_ENDPOINT", ""),
 		OSSBucket:          env.String("QTCLOUD_OSS_BUCKET", ""),
 		OSSAccessKeyID:     env.String("QTCLOUD_OSS_ACCESS_KEY_ID", ""),

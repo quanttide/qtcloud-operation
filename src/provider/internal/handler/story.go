@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/quanttide/qtcloud-operation-provider/internal/quality"
 	"github.com/quanttide/qtcloud-operation-provider/internal/storage"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
@@ -17,13 +18,15 @@ import (
 // id 与审计属性由服务端生成。
 type StoryHandler struct {
 	store   *storage.StoryStore
+	rules   *storage.RuleStorage
+	judge   quality.Judge
 	auth    *identity.Client
 	authOff bool
 }
 
 // NewStoryHandler 构造用户故事处理器。
-func NewStoryHandler(s *storage.StoryStore, auth *identity.Client, authOff bool) *StoryHandler {
-	return &StoryHandler{store: s, auth: auth, authOff: authOff}
+func NewStoryHandler(s *storage.StoryStore, rules *storage.RuleStorage, judge quality.Judge, auth *identity.Client, authOff bool) *StoryHandler {
+	return &StoryHandler{store: s, rules: rules, judge: judge, auth: auth, authOff: authOff}
 }
 
 // Register 挂上用户故事路由。
@@ -71,6 +74,9 @@ func (h *StoryHandler) Create(w http.ResponseWriter, r *http.Request) {
 	in.ID = "" // 由仓储生成
 	if err := in.Validate(); err != nil {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if !judgeStory(w, h.judge, h.rules, r, in.Story) {
 		return
 	}
 	now := auditStamp()
@@ -121,6 +127,9 @@ func (h *StoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 	item.Product = in.Product
 	if err := item.Validate(); err != nil {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if !judgeStory(w, h.judge, h.rules, r, item.Story) {
 		return
 	}
 	// created_* 保留原值；只刷更新面。

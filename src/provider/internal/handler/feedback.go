@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/quanttide/qtcloud-operation-provider/internal/quality"
 	"github.com/quanttide/qtcloud-operation-provider/internal/storage"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
@@ -20,13 +21,15 @@ import (
 // 不再在 provider 里另立一份模型。
 type FeedbackHandler struct {
 	store   *storage.FeedbackStore
+	rules   *storage.RuleStorage
+	judge   quality.Judge
 	auth    *identity.Client
 	authOff bool
 }
 
 // NewFeedbackHandler 构造反馈处理器。
-func NewFeedbackHandler(s *storage.FeedbackStore, auth *identity.Client, authOff bool) *FeedbackHandler {
-	return &FeedbackHandler{store: s, auth: auth, authOff: authOff}
+func NewFeedbackHandler(s *storage.FeedbackStore, rules *storage.RuleStorage, judge quality.Judge, auth *identity.Client, authOff bool) *FeedbackHandler {
+	return &FeedbackHandler{store: s, rules: rules, judge: judge, auth: auth, authOff: authOff}
 }
 
 // Register 挂上反馈路由。
@@ -84,6 +87,9 @@ func (h *FeedbackHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	if msg := validateContent(in.Content); msg != "" {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", msg)
+		return
+	}
+	if !judgeFeedback(w, h.judge, h.rules, r, in.Content) {
 		return
 	}
 	now := auditStamp()
@@ -144,6 +150,9 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	if !owns(item, user) {
 		writeNotAuthor(w, "反馈")
+		return
+	}
+	if in.Content != nil && !judgeFeedback(w, h.judge, h.rules, r, item.Content) {
 		return
 	}
 	// created_* 保留原值（存量记录缺失就不补，不伪造建档人）；只刷更新面。

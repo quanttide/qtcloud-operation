@@ -35,7 +35,7 @@ func newStoryServer(t *testing.T) (*http.ServeMux, corestorage.Storage) {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 
-	h := handler.NewStoryHandler(storage.NewStoryStore(st), nil, true)
+	h := handler.NewStoryHandler(storage.NewStoryStore(st), nil, nil, nil, true)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux, st
@@ -108,7 +108,7 @@ func TestStoryUpdateDeleteRequiresAuthor(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 
-	h := handler.NewStoryHandler(storage.NewStoryStore(st), identity.New(authSrv.URL), false)
+	h := handler.NewStoryHandler(storage.NewStoryStore(st), nil, nil, identity.New(authSrv.URL), false)
 	mux := http.NewServeMux()
 	h.Register(mux)
 

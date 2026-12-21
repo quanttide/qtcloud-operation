@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/quanttide/qtcloud-operation-provider/internal/quality"
 	"github.com/quanttide/qtcloud-operation-provider/internal/storage"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
@@ -21,13 +22,15 @@ type RelationHandler struct {
 	store     *storage.RelationStore
 	feedbacks *storage.FeedbackStore
 	stories   *storage.StoryStore
+	rules     *storage.RuleStorage
+	judge     quality.Judge
 	auth      *identity.Client
 	authOff   bool
 }
 
 // NewRelationHandler 构造关联处理器。
-func NewRelationHandler(rel *storage.RelationStore, fb *storage.FeedbackStore, st *storage.StoryStore, auth *identity.Client, authOff bool) *RelationHandler {
-	return &RelationHandler{store: rel, feedbacks: fb, stories: st, auth: auth, authOff: authOff}
+func NewRelationHandler(rel *storage.RelationStore, fb *storage.FeedbackStore, st *storage.StoryStore, rules *storage.RuleStorage, judge quality.Judge, auth *identity.Client, authOff bool) *RelationHandler {
+	return &RelationHandler{store: rel, feedbacks: fb, stories: st, rules: rules, judge: judge, auth: auth, authOff: authOff}
 }
 
 // Register 挂上关联路由。
@@ -84,11 +87,13 @@ func (h *RelationHandler) Create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", "feedback_id 与 story_id 都必须给")
 		return
 	}
-	if _, err := h.feedbacks.Get(fid); err != nil {
+	fbRecord, err := h.feedbacks.Get(fid)
+	if err != nil {
 		writeEndError(w, err, "反馈", fid)
 		return
 	}
-	if _, err := h.stories.Get(sid); err != nil {
+	storyRecord, err := h.stories.Get(sid)
+	if err != nil {
 		writeEndError(w, err, "用户故事", sid)
 		return
 	}
@@ -102,6 +107,9 @@ func (h *RelationHandler) Create(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteError(w, httpx.Flat, http.StatusConflict, "duplicate_relation", "这对反馈与用户故事已经连过")
 			return
 		}
+	}
+	if !judgeRelation(w, h.judge, h.rules, r, fbRecord.Feedback, storyRecord.Story) {
+		return
 	}
 	now := auditStamp()
 	created, err := h.store.Create(&quanttide_operation.FeedbackToStory{
