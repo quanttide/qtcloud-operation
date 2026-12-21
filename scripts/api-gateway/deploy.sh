@@ -10,6 +10,7 @@
 #
 # 鉴权头必须显式透传：API 网关默认不透传 Authorization，需声明 RequestParameter
 # (Location=HEAD) 并用 ServiceParametersMap 映射到后端同名头，否则 provider 收不到凭据。
+# 查询参数同理：需要声明 RequestParameter (Location=QUERY) 并映射，否则网关会丢掉 ?target=...。
 #
 # 两个已知坑（改脚本时别踩）：
 #   1. modify-api 是全量替换：未传的参数集合会被清空。所以对已存在的 API 一律用
@@ -48,7 +49,7 @@ if [ -z "$GROUP_ID" ]; then
 fi
 echo "group: $GROUP_ID"
 
-# 每行：ApiName|方法|请求路径|后端路径|是否需要鉴权头(1/0)
+# 每行：ApiName|方法|请求路径|后端路径|是否需要鉴权头(1/0)|查询参数(逗号分隔，可空)
 APIS=(
   "qtcloud-operation-healthz|GET|/qtcloud-operation/healthz|/healthz|0"
   "qtcloud-operation-feedbacks|GET|/qtcloud-operation/feedbacks|/feedbacks|0"
@@ -65,20 +66,33 @@ APIS=(
   "qtcloud-operation-relations-post|POST|/qtcloud-operation/relations|/relations|1"
   "qtcloud-operation-relation-detail|GET|/qtcloud-operation/relations/{id}|/relations/{id}|0"
   "qtcloud-operation-relation-detail-delete|DELETE|/qtcloud-operation/relations/{id}|/relations/{id}|1"
-  "qtcloud-operation-rules|GET|/qtcloud-operation/rules|/rules|0"
+  "qtcloud-operation-rules|GET|/qtcloud-operation/rules|/rules|0|target"
   "qtcloud-operation-rules-post|POST|/qtcloud-operation/rules|/rules|1"
   "qtcloud-operation-rule-detail|GET|/qtcloud-operation/rules/{id}|/rules/{id}|0"
   "qtcloud-operation-rule-detail-put|PUT|/qtcloud-operation/rules/{id}|/rules/{id}|1"
   "qtcloud-operation-rule-detail-delete|DELETE|/qtcloud-operation/rules/{id}|/rules/{id}|1"
 )
 
-# 鉴权头映射（固定三段，供 modify/create 复用）
-REQ_PARAMS='[{"ApiParameterName":"Authorization","Location":"HEAD","ParameterType":"String","Required":"OPTIONAL","DefaultValue":""}]'
-SVC_PARAMS='[{"ServiceParameterName":"Authorization","Location":"HEAD","ParameterType":"STRING","ParameterCatalog":"REQUEST"}]'
-SVC_MAP='[{"ServiceParameterName":"Authorization","RequestParameterName":"Authorization"}]'
+# 参数映射：需要鉴权头或查询参数时，生成请求参数、服务参数与映射三段 JSON。
+build_params() {
+  python3 - "$1" "$2" <<'PY'
+import json, sys
+req, svc, mapping = [], [], []
+if sys.argv[1] == "1":
+    req.append({"ApiParameterName":"Authorization","Location":"HEAD","ParameterType":"String","Required":"OPTIONAL","DefaultValue":""})
+    svc.append({"ServiceParameterName":"Authorization","Location":"HEAD","ParameterType":"STRING","ParameterCatalog":"REQUEST"})
+    mapping.append({"ServiceParameterName":"Authorization","RequestParameterName":"Authorization"})
+for name in [x for x in sys.argv[2].split(",") if x]:
+    req.append({"ApiParameterName":name,"Location":"QUERY","ParameterType":"String","Required":"OPTIONAL","DefaultValue":""})
+    svc.append({"ServiceParameterName":name,"Location":"QUERY","ParameterType":"STRING","ParameterCatalog":"REQUEST"})
+    mapping.append({"ServiceParameterName":name,"RequestParameterName":name})
+for item in (req, svc, mapping):
+    print(json.dumps(item, ensure_ascii=False, separators=(",", ":")))
+PY
+}
 
 for entry in "${APIS[@]}"; do
-  IFS='|' read -r name method reqpath svcpath need_auth <<< "$entry"
+  IFS='|' read -r name method reqpath svcpath need_auth query <<< "$entry"
   SUMMARY=$(aliyun_retry aliyun cloudapi DescribeApis --GroupId "$GROUP_ID" --ApiName "$name" --PageNumber 1 --PageSize 100)
   API_ID=$(printf '%s' "$SUMMARY" | python3 -c "
 import json,sys
@@ -90,8 +104,12 @@ for a in d.get('ApiSummarys',{}).get('ApiSummary',[]):
   REQ="{\"RequestProtocol\":\"HTTPS\",\"RequestHttpMethod\":\"$method\",\"RequestPath\":\"$reqpath\",\"BodyFormat\":\"STREAM\"}"
   SVC="{\"ServiceProtocol\":\"HTTP\",\"ServiceAddress\":\"$QTCLOUD_OPERATION_FC\",\"ServicePath\":\"$svcpath\",\"ServiceHttpMethod\":\"$method\",\"Mock\":\"FALSE\",\"ContentTypeCatagory\":\"CLIENT\",\"ServiceTimeout\":60}"
 
-  # 是否需要鉴权头对应的三个可选参数
-  if [ "$need_auth" = "1" ]; then
+  # 需要鉴权头或查询参数时，带上三段参数映射。
+  if [ "$need_auth" = "1" ] || [ -n "$query" ]; then
+    mapfile -t PARAM_SETS < <(build_params "$need_auth" "$query")
+    REQ_PARAMS="${PARAM_SETS[0]}"
+    SVC_PARAMS="${PARAM_SETS[1]}"
+    SVC_MAP="${PARAM_SETS[2]}"
     PARAMS_ARGS=(--request-parameters "$REQ_PARAMS" --service-parameters "$SVC_PARAMS" --service-parameters-map "$SVC_MAP")
   else
     PARAMS_ARGS=()
@@ -105,15 +123,11 @@ for a in d.get('ApiSummarys',{}).get('ApiSummary',[]):
       --request-config "$REQ" --service-config "$SVC" ${PARAMS_ARGS[@]+"${PARAMS_ARGS[@]}"} > /dev/null
     echo "modified api: $name ($API_ID)"
   else
-    CREATE_PARAMS_ARGS=()
-    if [ "$need_auth" = "1" ]; then
-      CREATE_PARAMS_ARGS=(--request-parameters "$REQ_PARAMS" --service-parameters "$SVC_PARAMS" --service-parameters-map "$SVC_MAP")
-    fi
     API_ID=$(aliyun_retry aliyun cloudapi create-api \
       --group-id "$GROUP_ID" --api-name "$name" --description "$name" \
       --request-config "$REQ" --service-config "$SVC" \
       --visibility PUBLIC --auth-type ANONYMOUS --result-type JSON --result-sample '{}' \
-      ${CREATE_PARAMS_ARGS[@]+"${CREATE_PARAMS_ARGS[@]}"} |
+      ${PARAMS_ARGS[@]+"${PARAMS_ARGS[@]}"} |
       python3 -c "import json,sys; print(json.load(sys.stdin)['ApiId'])")
     echo "created api: $name ($API_ID)"
   fi
