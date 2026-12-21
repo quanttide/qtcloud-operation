@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.1] - 2026-12-21
+
 - 侧边导航改为反馈、故事两个基本单元
 - 功能对齐 cli：反馈／故事列表、详情、新建、更新、删除（含可选 `business`／`product`），关联的查看、建立、断开
 - 登录：右上角粘贴 qtcloud-auth 访问令牌并校验 `/userinfo`，令牌存浏览器 localStorage；写请求带 `Authorization: Bearer`

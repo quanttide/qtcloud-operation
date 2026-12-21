@@ -6,7 +6,7 @@
 
 ### Added
 
-- studio：侧边导航改为反馈、故事两个基本单元；功能对齐 cli（反馈／故事 CRUD、关联维护、平台层 `business`／`product`、qtcloud-auth 令牌登录）；标准库 `quanttide_operation` 0.1.2；补 Flutter Web、`deploy-studio.yml` 与 `studio.tf`（线上 `studio.operation.cloud.quanttide.com`）
+- studio `0.1.0-beta.1`：侧边导航改为反馈、故事两个基本单元；功能对齐 cli（反馈／故事 CRUD、关联维护、平台层 `business`／`product`、qtcloud-auth 令牌登录）；标准库 `quanttide_operation` 0.1.2；补 Flutter Web、`deploy-studio.yml` 与 `studio.tf`（线上 `studio.operation.cloud.quanttide.com`）
 
 - provider `0.1.0`、cli `0.1.0`：**首个正式版**。`/feedbacks`、`/stories`、`/relations` 三条路径冻结，cli 三套子命令齐；线上数据 24 条反馈、23 条故事、24 条关联
 

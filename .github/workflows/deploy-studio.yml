@@ -1,5 +1,6 @@
-# 发布 studio：推送 studio/* tag 时先过质量门禁，再构建 Flutter Web，
-# 用 Terraform 建桶 / CDN / DNS，上传 OSS 桶 qtcloud-operation-studio 并刷新 CDN。
+# 发布 studio：推送 studio/* tag 时先过质量门禁与版本核对，再构建 Flutter Web，
+# 用 Terraform 建桶 / CDN / DNS，上传 OSS 桶 qtcloud-operation-studio 并刷新 CDN，
+# 最后按惯例挂 GitHub Release（alpha／beta／rc 标 Pre-release）。
 #
 # 前置：
 #   - OSS 状态桶 quanttide-terraform-state 已存在（状态键 qtcloud-operation/studio.tfstate）
@@ -9,6 +10,9 @@
 #   - ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET：RAM 用户 AccessKey
 
 name: Deploy Studio
+
+permissions:
+  contents: write
 
 on:
   push:
@@ -60,9 +64,58 @@ jobs:
       - name: Test
         run: flutter test
 
+  version-gate:
+    name: Version & CHANGELOG
+    if: startsWith(github.ref, 'refs/tags/studio/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # tag、pubspec、CHANGELOG 三者对不上就别发：线上查不出自己是谁最麻烦
+      - name: Check tag / pubspec / CHANGELOG agree
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#studio/v}"
+          test -n "$VERSION" || { echo "expected studio/vX.Y.Z, got $RELEASE_TAG" >&2; exit 1; }
+          grep -Eq "^version: ${VERSION}$" src/studio/pubspec.yaml
+          grep -Fq "## [$VERSION]" src/studio/CHANGELOG.md
+
+  release:
+    name: GitHub Release
+    needs: [quality-gates, version-gate]
+    if: startsWith(github.ref, 'refs/tags/studio/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Extract notes from CHANGELOG
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#studio/v}"
+          awk -v v="## [$VERSION]" 'index($0,v)==1 {f=1; next} f && /^## \[/{exit} f {print}' \
+            src/studio/CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG 里没有 [$VERSION] 段" >&2; exit 1; }
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          FLAGS=(--title "$RELEASE_TAG" --notes-file notes.md)
+          case "$RELEASE_TAG" in
+            *alpha*|*beta*|*rc*) FLAGS+=(--prerelease) ;;
+          esac
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" "${FLAGS[@]}"
+          else
+            gh release create "$RELEASE_TAG" "${FLAGS[@]}"
+          fi
+
   build-and-deploy:
     name: Build Flutter Web & Deploy to OSS
-    needs: quality-gates
+    needs: [quality-gates, version-gate]
     if: startsWith(github.ref, 'refs/tags/studio/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
