@@ -16,4 +16,4 @@
 
 ## 记录 ID
 
-记录 id 一律 UUID，由 core 的 `storage.NewID()` 生成。存量里 core 早期生成的 32 位 hex 记录不改写；新写入不再产生 hex。
+记录 id 一律 UUID，由 core 的 `storage.NewID()` 生成。core 早期生成的 32 位 hex 存量已在 2026-12-21 迁成 UUID（关联的 `feedback_id`／`story_id`、地图的 `placements.story_id` 同步改写）；新写入不再产生 hex。

@@ -14,4 +14,4 @@
 - 反馈、故事、关联、地图的新建与更新在写入前按 target 读取当前规则调 DeepSeek 质检：不合格 `422 quality_rejected`（响应附 `violations`），质检或规则读取失败 `503 quality_unavailable`；未配置 `DEEPSEEK_API_KEY` 时质检关闭。地图质检只送旅程位置路径与落点故事名，不送故事正文。
 - 反馈与故事记录另带可选 `business`、`product`（平台层元数据，不进标准库）；关联不抄这两项，标记只留在一端。
 
-存量记录用 `cmd/backfill` 补审计键。
+存量记录用 `cmd/backfill` 补审计键。存量记录的 id 已在 2026-12-21 从 core 早期的 32 位 hex 迁成 UUID；关联与地图落点同步改写，迁移前的快照留在桶内 `_backup/2026-12-21-ids/`。
