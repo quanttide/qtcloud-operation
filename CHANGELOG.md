@@ -6,6 +6,9 @@
 
 ### Added
 
+- studio `0.1.0-beta.2`：对齐 provider `/rules` 质检规则接口，右上角「质检规则」入口支持按对象层过滤与新建、查看、编辑、删除；写入被质检拦截（`422 quality_rejected`）时弹窗列出违规规则与理由，补 `quality_unavailable`、`duplicate_rule` 中文提示
+
+- studio `0.1.0-beta.1`：侧边导航改为反馈、故事两个基本单元
 - cli `0.1.1-alpha.1`：新增 `rule` 子命令（`list`／`get`／`create`／`update`／`delete`），对齐 provider `/rules` 质检规则接口，`rule list` 支持 `--target` 过滤
 
 - provider `0.1.1-alpha.1`：质检规则落 OSS 并加 `/rules` 编辑接口，反馈、故事、关联写入前接 DeepSeek 质检拦截

@@ -45,6 +45,34 @@ const Map<String, dynamic> relationJson = {
   'updated_at': '2026-12-20T18:50:00+08:00',
 };
 
+/// 测试用质检规则 JSON（反馈层），形状对齐 provider `GET /rules`。
+const Map<String, dynamic> ruleJson = {
+  'id': 'rule-001',
+  'target': 'feedback',
+  'key': 'feedback.judgement',
+  'title': '只收判断',
+  'question': '内容是判断吗？',
+  'severity': 'hard',
+  'created_by': 'u-1',
+  'updated_by': 'u-1',
+  'created_at': '2026-12-20T16:00:00+08:00',
+  'updated_at': '2026-12-20T16:00:00+08:00',
+};
+
+/// 测试用质检规则 JSON（故事层）。
+const Map<String, dynamic> storyRuleJson = {
+  'id': 'rule-002',
+  'target': 'story',
+  'key': 'story.three-parts',
+  'title': '三段成立',
+  'question': '谁、要什么、为什么三段成立吗？',
+  'severity': 'hard',
+  'created_by': 'u-1',
+  'updated_by': 'u-1',
+  'created_at': '2026-12-20T16:00:00+08:00',
+  'updated_at': '2026-12-20T16:00:00+08:00',
+};
+
 /// 测试用网关基址（含网关前缀）。
 const String testBaseUrl = 'http://provider.test/qtcloud-operation';
 
@@ -64,6 +92,8 @@ class FakeBackend {
     List<Map<String, dynamic>>? feedbacks,
     List<Map<String, dynamic>>? stories,
     List<Map<String, dynamic>>? relations,
+    List<Map<String, dynamic>>? rules,
+    this.qualityViolations = const [],
   }) : feedbacks = [
          for (final item in feedbacks ?? const [feedbackJson])
            Map<String, dynamic>.of(item),
@@ -75,6 +105,10 @@ class FakeBackend {
        relations = [
          for (final item in relations ?? const [relationJson])
            Map<String, dynamic>.of(item),
+       ],
+       rules = [
+         for (final item in rules ?? const [ruleJson, storyRuleJson])
+           Map<String, dynamic>.of(item),
        ];
 
   static const String _user = 'u-1';
@@ -83,6 +117,10 @@ class FakeBackend {
   final List<Map<String, dynamic>> feedbacks;
   final List<Map<String, dynamic>> stories;
   final List<Map<String, dynamic>> relations;
+  final List<Map<String, dynamic>> rules;
+
+  /// 非空时，反馈、故事、关联的写入一律返回 `422 quality_rejected`。
+  final List<Map<String, String>> qualityViolations;
 
   /// 收到的请求，便于断言方法、路径与请求头。
   final List<http.Request> requests = [];
@@ -107,9 +145,25 @@ class FakeBackend {
     final body = (method == 'POST' || method == 'PUT')
         ? _decodeBody(request)
         : const <String, dynamic>{};
+    if (method != 'GET' &&
+        qualityViolations.isNotEmpty &&
+        (resource == 'feedbacks' ||
+            resource == 'stories' ||
+            resource == 'relations')) {
+      return _json({
+        'error': 'quality_rejected',
+        'message': qualityViolations
+            .map((v) => '${v['rule']}：${v['reason']}')
+            .join('；'),
+        'violations': qualityViolations,
+      }, 422);
+    }
     if (resource == 'feedbacks') return _feedbacks(method, id, body);
     if (resource == 'stories') return _stories(method, id, body);
     if (resource == 'relations') return _relations(method, id, body);
+    if (resource == 'rules') {
+      return _rules(method, id, body, request.url.queryParameters['target']);
+    }
     return _error(404, 'not_found');
   }
 
@@ -337,6 +391,81 @@ class FakeBackend {
     return _error(405, 'method_not_allowed');
   }
 
+  http.Response _rules(
+    String method,
+    String? id,
+    Map<String, dynamic> body,
+    String? target,
+  ) {
+    if (method == 'GET') {
+      if (id == null) {
+        final rows = (target == null || target.isEmpty)
+            ? rules
+            : rules.where((row) => row['target'] == target).toList();
+        return _json(rows);
+      }
+      final item = _find(rules, id);
+      return item == null ? _error(404, 'not_found') : _json(item);
+    }
+    if (method == 'POST') return _saveRule(null, body);
+    final index = rules.indexWhere((row) => row['id'] == id);
+    if (index < 0) return _error(404, 'not_found');
+    if (method == 'PUT') return _saveRule(index, body);
+    if (method == 'DELETE') {
+      rules.removeAt(index);
+      return http.Response('', 204);
+    }
+    return _error(405, 'method_not_allowed');
+  }
+
+  http.Response _saveRule(int? index, Map<String, dynamic> body) {
+    final target = body['target'];
+    final key = body['key'];
+    final title = body['title'];
+    final question = body['question'];
+    const targets = ['feedback', 'story', 'relation'];
+    if (target is! String ||
+        !targets.contains(target) ||
+        !_nonEmpty(key) ||
+        !_nonEmpty(title) ||
+        !_nonEmpty(question)) {
+      return _error(400, 'invalid_request');
+    }
+    final excludeId = index == null ? null : rules[index]['id'];
+    if (rules.any((row) => row['key'] == key && row['id'] != excludeId)) {
+      return _error(409, 'duplicate_rule');
+    }
+    final severity = _nonEmpty(body['severity']) ? body['severity'] : 'hard';
+    if (severity != 'hard' && severity != 'soft') {
+      return _error(400, 'invalid_request');
+    }
+    if (index == null) {
+      final record = <String, dynamic>{
+        'id': 'rule-${++_seq}',
+        'target': target,
+        'key': key,
+        'title': title,
+        'question': question,
+        'severity': severity,
+        'created_by': _user,
+        'updated_by': _user,
+        'created_at': _stamp,
+        'updated_at': _stamp,
+      };
+      rules.add(record);
+      return _json(record, 201);
+    }
+    final record = rules[index];
+    record['target'] = target;
+    record['key'] = key;
+    record['title'] = title;
+    record['question'] = question;
+    record['severity'] = severity;
+    record['updated_by'] = _user;
+    record['updated_at'] = _stamp;
+    return _json(record);
+  }
+
   http.Response _json(Object? data, [int status = 200]) =>
       http.Response(jsonEncode(data), status, headers: _jsonHeaders);
 
@@ -349,11 +478,13 @@ OperationApi fakeApi({
   List<Map<String, dynamic>> feedbacks = const [feedbackJson],
   List<Map<String, dynamic>> stories = const [storyJson],
   List<Map<String, dynamic>> relations = const [relationJson],
+  List<Map<String, dynamic>> rules = const [ruleJson, storyRuleJson],
 }) {
   return FakeBackend(
     feedbacks: feedbacks,
     stories: stories,
     relations: relations,
+    rules: rules,
   ).api();
 }
 

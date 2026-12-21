@@ -5,6 +5,7 @@ import 'package:quanttide_operation/quanttide_operation.dart';
 
 import '../models/platform_feedback.dart';
 import '../models/platform_story.dart';
+import '../models/quality_rule.dart';
 
 /// 运营云 provider 网关默认基址，与 lite、cli 同源。
 const String defaultOperationApiBaseUrl =
@@ -186,6 +187,88 @@ class OperationApi {
     );
   }
 
+  /// 读取质检规则；[target] 非空时按 feedback／story／relation 过滤。
+  Future<List<QualityRule>> fetchRules({String? target}) async {
+    final query = (target == null || target.isEmpty)
+        ? ''
+        : '?target=${Uri.encodeQueryComponent(target)}';
+    final rows = await _getList('/rules$query');
+    return rows
+        .map((e) => QualityRule.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// 新建质检规则。
+  Future<QualityRule> createRule({
+    required String target,
+    required String key,
+    required String title,
+    required String question,
+    String? severity,
+    String? token,
+  }) async {
+    final json = await _sendJson(
+      'POST',
+      '/rules',
+      body: _ruleBody(
+        target: target,
+        key: key,
+        title: title,
+        question: question,
+        severity: severity,
+      ),
+      token: token,
+    );
+    return QualityRule.fromJson(json);
+  }
+
+  /// 更新质检规则（整条替换可编辑字段）。
+  Future<QualityRule> updateRule(
+    String id, {
+    required String target,
+    required String key,
+    required String title,
+    required String question,
+    String? severity,
+    String? token,
+  }) async {
+    final json = await _sendJson(
+      'PUT',
+      '/rules/${Uri.encodeComponent(id)}',
+      body: _ruleBody(
+        target: target,
+        key: key,
+        title: title,
+        question: question,
+        severity: severity,
+      ),
+      token: token,
+    );
+    return QualityRule.fromJson(json);
+  }
+
+  /// 删除质检规则。
+  Future<void> deleteRule(String id, {String? token}) async {
+    await _send('DELETE', '/rules/${Uri.encodeComponent(id)}', token: token);
+  }
+
+  Map<String, dynamic> _ruleBody({
+    required String target,
+    required String key,
+    required String title,
+    required String question,
+    String? severity,
+  }) {
+    final body = <String, dynamic>{
+      'target': target,
+      'key': key,
+      'title': title,
+      'question': question,
+    };
+    if (severity != null && severity.isNotEmpty) body['severity'] = severity;
+    return body;
+  }
+
   Map<String, dynamic> _storyBody({
     required String name,
     required String label,
@@ -274,6 +357,7 @@ class OperationApi {
   OperationApiException _errorFrom(http.Response response) {
     String? code;
     String detail = '';
+    var violations = const <QualityViolation>[];
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is Map<String, dynamic>) {
@@ -281,6 +365,13 @@ class OperationApi {
         if (rawCode is String) code = rawCode;
         final rawMessage = decoded['message'];
         if (rawMessage is String && rawMessage.isNotEmpty) detail = rawMessage;
+        final rawViolations = decoded['violations'];
+        if (rawViolations is List) {
+          violations = [
+            for (final raw in rawViolations)
+              if (raw is Map<String, dynamic>) QualityViolation.fromJson(raw),
+          ];
+        }
       }
     } catch (_) {
       // 响应不是 JSON 时退回原文。
@@ -290,23 +381,39 @@ class OperationApi {
       'authorization_required' => '未登录或登录态失效',
       'not_author' => '只能改自己提交的记录',
       'duplicate_relation' => '这对反馈与用户故事已经连过',
+      'duplicate_rule' => '规则 key 已存在',
+      'quality_rejected' => '内容未通过质检',
+      'quality_unavailable' => '质检服务不可用，本次写入未保存',
       'invalid_request' => '请求内容不合法',
       'not_found' => '记录不存在',
       _ => null,
     };
-    final reason = mapped ?? detail;
+    final reason = switch (code) {
+      'quality_rejected' when detail.isNotEmpty => '$mapped：$detail',
+      _ => mapped ?? detail,
+    };
     final suffix = code == null || reason.contains(code) ? '' : '（$code）';
     final message = reason.isEmpty
         ? '请求失败（HTTP ${response.statusCode}）'
         : '请求失败（HTTP ${response.statusCode}）：$reason$suffix';
-    return OperationApiException(response.statusCode, message, code: code);
+    return OperationApiException(
+      response.statusCode,
+      message,
+      code: code,
+      violations: violations,
+    );
   }
 }
 
 /// provider 请求失败。
 class OperationApiException implements Exception {
   /// 构造异常。
-  const OperationApiException(this.statusCode, this.message, {this.code});
+  const OperationApiException(
+    this.statusCode,
+    this.message, {
+    this.code,
+    this.violations = const [],
+  });
 
   /// HTTP 状态码。
   final int statusCode;
@@ -316,6 +423,9 @@ class OperationApiException implements Exception {
 
   /// provider 返回的错误码，如 `not_found`、`not_author`。
   final String? code;
+
+  /// 质检拦截时的违规项（`422 quality_rejected` 才有）。
+  final List<QualityViolation> violations;
 
   @override
   String toString() => message;

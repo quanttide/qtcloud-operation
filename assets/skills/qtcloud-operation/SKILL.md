@@ -95,7 +95,7 @@ qtcloud-operation rule update <id> --target feedback --key feedback.example --ti
 qtcloud-operation rule delete <id>
 ```
 
-规则字段是 `target`（feedback／story／relation）、全局唯一的 `key`、`title`、`question`、`severity`（hard／soft，缺省 hard）。`rule list` 可带 `--target` 过滤；`rule update` 整条替换可编辑字段，未给 `severity` 时回落到 hard。重复 `key` 返回 `409 duplicate_rule`。
+规则字段是 `target`（feedback／story／relation）、全局唯一的 `key`、`title`、`question`、`severity`（hard／soft，缺省 hard）。`rule list` 可带 `--target` 过滤；`rule update` 整条替换可编辑字段，未给 `severity` 时回落到 hard。重复 `key` 返回 `409 duplicate_rule`。studio 右上角「质检规则」入口同样可查看、过滤、新建、编辑、删除规则。
 
 ## 回读与重试
 

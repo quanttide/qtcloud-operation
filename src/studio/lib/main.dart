@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:quanttide_operation/quanttide_operation.dart' as operation;
 
 import 'screens/feedback_page.dart';
+import 'screens/rule_page.dart';
 import 'screens/story_page.dart';
 import 'services/auth_api.dart';
 import 'services/operation_api.dart';
@@ -100,12 +101,25 @@ class _HomePageState extends State<HomePage> {
     TokenStore.clear();
   }
 
+  void _openRules() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RulePage(api: _api, token: _token),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('量潮产品运营工作台'),
         actions: [
+          TextButton.icon(
+            onPressed: _openRules,
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('质检规则'),
+          ),
           if (_user != null) ...[
             Center(child: Text('已登录：${_user!.displayName}')),
             TextButton(onPressed: _logout, child: const Text('退出')),

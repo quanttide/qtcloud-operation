@@ -8,4 +8,4 @@
 
 ## 现状
 
-两条导航与卡片已起，功能对齐 cli：反馈／故事 CRUD、关联增删、平台层 `business`／`product`；读公开，写需在右上角粘贴 qtcloud-auth 访问令牌。标准库 `quanttide_operation` 0.1.2。线上 `studio.operation.cloud.quanttide.com`，`studio/*` tag 经 `.github/workflows/deploy-studio.yml` 发布。
+两条导航与卡片已起，功能对齐 cli：反馈／故事 CRUD、关联增删、质检规则维护（右上角入口）、平台层 `business`／`product`；写入被质检拦截时列出违规规则与理由；读公开，写需在右上角粘贴 qtcloud-auth 访问令牌。标准库 `quanttide_operation` 0.1.2。线上 `studio.operation.cloud.quanttide.com`，`studio/*` tag 经 `.github/workflows/deploy-studio.yml` 发布。

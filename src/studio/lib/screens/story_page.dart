@@ -4,6 +4,7 @@ import 'package:quanttide_operation/quanttide_operation.dart';
 import '../models/platform_feedback.dart';
 import '../models/platform_story.dart';
 import '../services/operation_api.dart';
+import '../widgets/api_error.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/error_view.dart';
 import '../widgets/excerpt.dart';
@@ -95,7 +96,7 @@ class _StoryPageState extends State<StoryPage> {
       _showMessage(successMessage);
       await _load();
     } catch (err) {
-      _showMessage('$err');
+      if (mounted) await showApiError(context, err);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

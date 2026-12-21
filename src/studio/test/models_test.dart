@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quanttide_operation/quanttide_operation.dart';
 import 'package:qtcloud_operation_studio/models/platform_feedback.dart';
 import 'package:qtcloud_operation_studio/models/platform_story.dart';
+import 'package:qtcloud_operation_studio/models/quality_rule.dart';
 
 import 'fake_provider.dart';
 
@@ -41,5 +42,24 @@ void main() {
     expect(relation.feedbackId, 'f-001');
     expect(relation.storyId, 's-001');
     expect(relation.createdBy, 'u-1');
+  });
+
+  test('质检规则解析字段与中文标签', () {
+    final item = QualityRule.fromJson(ruleJson);
+    expect(item.id, 'rule-001');
+    expect(item.target, 'feedback');
+    expect(item.key, 'feedback.judgement');
+    expect(item.severity, 'hard');
+    expect(item.createdBy, 'u-1');
+    expect(item.createdAt, '2026-12-20T16:00:00+08:00');
+    expect(QualityRule.targetLabel('feedback'), '反馈');
+    expect(QualityRule.targetLabel('relation'), '关联');
+    expect(QualityRule.severityLabel('soft'), '软性');
+    final violation = QualityViolation.fromJson({
+      'rule': 'feedback.judgement',
+      'reason': '不是判断',
+    });
+    expect(violation.rule, 'feedback.judgement');
+    expect(violation.reason, '不是判断');
   });
 }

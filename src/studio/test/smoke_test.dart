@@ -49,4 +49,15 @@ void main() {
     expect(find.textContaining('已登录：测试员'), findsOneWidget);
     expect(find.text('退出'), findsOneWidget);
   });
+
+  testWidgets('右上角进入质检规则', (tester) async {
+    await tester.pumpWidget(OperationStudioApp(api: fakeApi()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('质检规则'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('只收判断'), findsOneWidget);
+    expect(find.text('三段成立'), findsOneWidget);
+  });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/platform_feedback.dart';
 import '../services/operation_api.dart';
+import '../widgets/api_error.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/error_view.dart';
 import '../widgets/excerpt.dart';
@@ -72,7 +73,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
       _showMessage(successMessage);
       await _load();
     } catch (err) {
-      _showMessage('$err');
+      if (mounted) await showApiError(context, err);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -71,4 +71,30 @@ void main() {
     expect(find.textContaining('写入需要登录'), findsOneWidget);
     expect(backend.feedbacks, hasLength(1));
   });
+
+  testWidgets('写入被质检拦截时列出违规规则与理由', (tester) async {
+    final backend = FakeBackend(
+      qualityViolations: const [
+        {'rule': 'feedback.judgement', 'reason': '不是判断'},
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FeedbackPage(api: backend.api(), token: testToken),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, '新建反馈'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '做件事');
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('未通过质检'), findsOneWidget);
+    expect(find.textContaining('feedback.judgement：不是判断'), findsOneWidget);
+    expect(backend.feedbacks, hasLength(1));
+  });
 }

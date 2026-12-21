@@ -174,4 +174,99 @@ void main() {
     );
     expect(backend.feedbacks, hasLength(1));
   });
+
+  test('质检规则：列表过滤、新建、更新、删除与重复 key', () async {
+    final backend = FakeBackend();
+    final api = backend.api();
+
+    final all = await api.fetchRules();
+    expect(all, hasLength(2));
+
+    final stories = await api.fetchRules(target: 'story');
+    expect(stories.single.key, 'story.three-parts');
+    expect(backend.requests.last.url.queryParameters['target'], 'story');
+
+    final created = await api.createRule(
+      target: 'relation',
+      key: 'relation.support',
+      title: '反馈支撑故事',
+      question: '这条反馈支撑这条故事吗？',
+      token: testToken,
+    );
+    expect(created.target, 'relation');
+    expect(created.severity, 'hard');
+    expect(backend.rules, hasLength(3));
+
+    await expectLater(
+      api.createRule(
+        target: 'feedback',
+        key: 'feedback.judgement',
+        title: '重复键',
+        question: '这个键重复吗？',
+        token: testToken,
+      ),
+      throwsA(
+        isA<OperationApiException>()
+            .having((e) => e.statusCode, 'statusCode', 409)
+            .having((e) => e.code, 'code', 'duplicate_rule'),
+      ),
+    );
+
+    final updated = await api.updateRule(
+      created.id,
+      target: 'relation',
+      key: 'relation.support',
+      title: '改名规则',
+      question: '改后的问题',
+      severity: 'soft',
+      token: testToken,
+    );
+    expect(updated.title, '改名规则');
+    expect(updated.severity, 'soft');
+
+    await api.deleteRule(created.id, token: testToken);
+    expect(backend.rules.any((row) => row['id'] == created.id), isFalse);
+  });
+
+  test('质检拦截解析 violations，质检不可用映射成可读信息', () async {
+    final rejecting = FakeBackend(
+      qualityViolations: const [
+        {'rule': 'feedback.judgement', 'reason': '不是判断'},
+      ],
+    );
+    await expectLater(
+      rejecting.api().createFeedback(content: '做件事', token: testToken),
+      throwsA(
+        isA<OperationApiException>()
+            .having((e) => e.statusCode, 'statusCode', 422)
+            .having((e) => e.code, 'code', 'quality_rejected')
+            .having(
+              (e) => e.violations.single.rule,
+              'rule',
+              'feedback.judgement',
+            )
+            .having((e) => e.violations.single.reason, 'reason', '不是判断')
+            .having((e) => e.message, 'message', contains('内容未通过质检')),
+      ),
+    );
+
+    final unavailable = OperationApi(
+      baseUrl: testBaseUrl,
+      client: MockClient(
+        (request) async => http.Response(
+          '{"error":"quality_unavailable"}',
+          503,
+          headers: const {'content-type': 'application/json; charset=utf-8'},
+        ),
+      ),
+    );
+    await expectLater(
+      unavailable.createFeedback(content: '原话', token: testToken),
+      throwsA(
+        isA<OperationApiException>()
+            .having((e) => e.code, 'code', 'quality_unavailable')
+            .having((e) => e.message, 'message', contains('质检服务不可用')),
+      ),
+    );
+  });
 }
