@@ -4,6 +4,23 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-21
+
+首个正式版。接口与数据与 `0.1.0-rc.2` 一致，只把版本号收口。
+
+### 范围
+
+- 三条路径：`/feedbacks`、`/stories`、`/relations`。读公开；写需登录用户；改、删限提交者本人；关联额外要求两头已建档、同一对只连一次（重复 `409 duplicate_relation`），断关联不删两头。
+- 实体复用产品运营标准库（`quanttide-operation-toolkit/packages/go` v0.1.2）的 `Feedback`、`Story`、`FeedbackToStory`，provider 不另立模型。
+- 存量数据：24 条反馈、23 条用户故事、24 条关联，均带审计四键。
+- 对外经 API 网关 `https://api.quanttide.com/qtcloud-operation`；数据落阿里云 OSS 私有桶，跑在 FC 容器上。
+
+### 已知偏差
+
+- 平台记录 ID 是 32 位 hex（core 仓储生成），不是规格里的 UUID；按 UUID 格式校验的下游会踩坑。
+- `business` / `product` 是平台层自由字段，未进规格，划分范围定下后语义会动。
+- `lite` 尚未接关联，`/relations` 目前只有 cli 在用。
+
 ## [0.1.0-rc.2] - 2026-12-21
 
 ### 变更

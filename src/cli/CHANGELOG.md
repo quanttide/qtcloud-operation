@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-21
+
+首个正式版。命令与 `0.1.0-rc.3` 一致，只把版本号收口。
+
+### 范围
+
+- `feedback`：`list` / `get` / `create --content` / `update` / `delete`
+- `story`：`list` / `get` / `create --json` / `update --json` / `delete`
+- `relation`：`list` / `get` / `create --feedback --story` / `delete`（没有 `update`：改哪一头都等于断一条连一条）
+- 默认直连生产网关 `https://api.quanttide.com/qtcloud-operation`，缺省复用 `qtcloud-auth` 登录态；`feedback`／`story` 的 `create`／`update` 另有可选 `--business`、`--product`。
+- 安装：`cargo install --path src/cli --locked`。
+
 ## [0.1.0-rc.3] - 2026-12-21
 
 ### 变更
