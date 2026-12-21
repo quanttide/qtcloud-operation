@@ -73,37 +73,68 @@ var ruleAuditZone = time.FixedZone("CST", 8*60*60)
 // ruleAuditStamp 返回规则审计时间。
 func ruleAuditStamp() string { return time.Now().In(ruleAuditZone).Format(time.RFC3339) }
 
-// SeedDefaults 在规则集合为空时写入三类默认规则，返回本次写入条数。
+// SeedDefaults 给没有规则的 target 补上默认规则，返回本次写入条数。
 //
-// 只在集合为空时播种：已有规则（包括被人改过的）一律不覆盖，后续增删改都以存储里的记录为准。
+// 只在某个 target 一条规则都没有时播种：改过的、删剩的都不覆盖，后续增删改都以
+// 存储里的记录为准；新增 target（如 map）上线时也能补进已有集合。
 func (s *RuleStorage) SeedDefaults() (int, error) {
 	items, err := s.List()
 	if err != nil {
 		return 0, err
 	}
-	if len(items) > 0 {
-		return 0, nil
+	has := make(map[string]bool, len(items))
+	for _, it := range items {
+		has[it.Target] = true
 	}
+
 	now := ruleAuditStamp()
 	records := make([]*RuleRecord, 0)
-	for _, r := range quality.DefaultFeedbackRules() {
-		records = append(records, &RuleRecord{
-			Target: quality.TargetFeedback, Key: r.Key, Title: r.Title, Question: r.Question, Severity: r.Severity,
-			CreatedAt: now, UpdatedAt: now,
-		})
+	addFeedback := func() {
+		for _, r := range quality.DefaultFeedbackRules() {
+			records = append(records, &RuleRecord{
+				Target: quality.TargetFeedback, Key: r.Key, Title: r.Title, Question: r.Question, Severity: r.Severity,
+				CreatedAt: now, UpdatedAt: now,
+			})
+		}
 	}
-	for _, r := range quality.DefaultStoryRules() {
-		records = append(records, &RuleRecord{
-			Target: quality.TargetStory, Key: r.Key, Title: r.Title, Question: r.Question, Severity: r.Severity,
-			CreatedAt: now, UpdatedAt: now,
-		})
+	addStory := func() {
+		for _, r := range quality.DefaultStoryRules() {
+			records = append(records, &RuleRecord{
+				Target: quality.TargetStory, Key: r.Key, Title: r.Title, Question: r.Question, Severity: r.Severity,
+				CreatedAt: now, UpdatedAt: now,
+			})
+		}
 	}
-	for _, r := range quality.DefaultRelationRules() {
-		records = append(records, &RuleRecord{
-			Target: quality.TargetRelation, Key: r.Key, Title: r.Title, Question: r.Question, Severity: r.Severity,
-			CreatedAt: now, UpdatedAt: now,
-		})
+	addRelation := func() {
+		for _, r := range quality.DefaultRelationRules() {
+			records = append(records, &RuleRecord{
+				Target: quality.TargetRelation, Key: r.Key, Title: r.Title, Question: r.Question, Severity: r.Severity,
+				CreatedAt: now, UpdatedAt: now,
+			})
+		}
 	}
+	addMap := func() {
+		for _, r := range quality.DefaultMapRules() {
+			records = append(records, &RuleRecord{
+				Target: quality.TargetMap, Key: r.Key, Title: r.Title, Question: r.Question, Severity: r.Severity,
+				CreatedAt: now, UpdatedAt: now,
+			})
+		}
+	}
+	for _, w := range []struct {
+		target string
+		add    func()
+	}{
+		{quality.TargetFeedback, addFeedback},
+		{quality.TargetStory, addStory},
+		{quality.TargetRelation, addRelation},
+		{quality.TargetMap, addMap},
+	} {
+		if !has[w.target] {
+			w.add()
+		}
+	}
+
 	count := 0
 	for _, rec := range records {
 		if _, err := s.col.Create(rec); err != nil {
@@ -153,6 +184,21 @@ func (s *RuleStorage) RelationRules() ([]quality.RelationRule, error) {
 	out := make([]quality.RelationRule, 0, len(items))
 	for _, it := range items {
 		out = append(out, quality.RelationRule{
+			Key: it.Key, Title: it.Title, Question: it.Question, Severity: it.Severity,
+		})
+	}
+	return out, nil
+}
+
+// MapRules 把存储里的用户故事地图规则转成质检包使用的规则集。
+func (s *RuleStorage) MapRules() ([]quality.MapRule, error) {
+	items, err := s.ListByTarget(quality.TargetMap)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]quality.MapRule, 0, len(items))
+	for _, it := range items {
+		out = append(out, quality.MapRule{
 			Key: it.Key, Title: it.Title, Question: it.Question, Severity: it.Severity,
 		})
 	}

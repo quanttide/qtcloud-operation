@@ -88,7 +88,7 @@ qtcloud-operation relation delete <id>
 
 地图只排已建档的用户故事，不排反馈；只记位置，不抄正文。横轴是用户旅程，`journeys` 的 `parent` 分层、同级按数组顺序从左向右；纵轴是优先级，同一旅程位置下的故事按 `placements` 数组顺序从上向下，不另存优先级数值。地图不存总结或交付切片。
 
-地图与旅程位置的 `id` 是 UUID，落点 `story_id` 用 `story list` 里的故事 ID。落点故事必须已建档，同一故事在一张图里只占一个位置，`parent` 必须指向同图位置且不成环；数组顺序原样落库。地图 `id` 与审计四键由服务端生成。地图没有 `name`、`label`，图名取范围名：`business` 与 `product` 必填，一范围一图，同一业务、同一产品只能有一张图，重复建或改成已有范围返回 `409 duplicate_map`；空旅程位置保留，删图不删故事，改删限建档人。
+地图与旅程位置的 `id` 是 UUID，落点 `story_id` 用 `story list` 里的故事 ID。落点故事必须已建档，同一故事在一张图里只占一个位置，`parent` 必须指向同图位置且不成环；数组顺序原样落库。地图 `id` 与审计四键由服务端生成。地图没有 `name`、`label`，图名取范围名：`business` 与 `product` 必填，一范围一图，同一业务、同一产品只能有一张图，重复建或改成已有范围返回 `409 duplicate_map`；空旅程位置保留，删图不删故事，改删限建档人。地图写入同样过 `map` target 的质检，判的是旅程骨架与卡片的名称：只送旅程位置路径与落点故事名，不送故事正文。
 
 ```bash
 qtcloud-operation map create --business <业务> --product <产品> --json '{"journeys":[{"id":"<UUID>","label":"收录反馈","parent":null}],"placements":[{"story_id":"<故事 ID>","journey_id":"<UUID>"}]}'
@@ -100,7 +100,7 @@ qtcloud-operation map delete <id>
 
 ## 质检规则
 
-写入反馈、用户故事或关联前，provider 按目标层的规则调用大模型质检，不合格立即拒绝，不落库。规则是云端的共享标准，不在本地另存副本；写入前先看目标层的当前规则，按规则自检。
+写入反馈、用户故事、关联或用户故事地图前，provider 按目标层的规则调用大模型质检，不合格立即拒绝，不落库。规则是云端的共享标准，不在本地另存副本；写入前先看目标层的当前规则，按规则自检。
 
 ```bash
 qtcloud-operation rule list --target feedback
@@ -110,7 +110,7 @@ qtcloud-operation rule update <id> --target feedback --key feedback.example --ti
 qtcloud-operation rule delete <id>
 ```
 
-规则字段是 `target`（feedback／story／relation）、全局唯一的 `key`、`title`、`question`、`severity`（hard／soft，缺省 hard）。`rule list` 可带 `--target` 过滤；`rule update` 整条替换可编辑字段，未给 `severity` 时回落到 hard。重复 `key` 返回 `409 duplicate_rule`。studio 右上角「质检规则」入口同样可查看、过滤、新建、编辑、删除规则。
+规则字段是 `target`（feedback／story／relation／map）、全局唯一的 `key`、`title`、`question`、`severity`（hard／soft，缺省 hard）。`rule list` 可带 `--target` 过滤；`rule update` 整条替换可编辑字段，未给 `severity` 时回落到 hard。重复 `key` 返回 `409 duplicate_rule`。studio 右上角「质检规则」入口同样可查看、过滤、新建、编辑、删除规则。
 
 ## 回读与重试
 

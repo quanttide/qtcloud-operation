@@ -12,10 +12,13 @@ import re
 # 审计时间用带时区偏移的 ISO 8601；provider 固定东八区。
 STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00")
 
+# 规格里的记录 id 一律 UUID：core 的 NewID 生成 v4，存量 hex 只在老数据里。
+UUID_PATTERN = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
 
 def _created_id(stdout: str) -> str:
     """从 create 输出里取反馈 ID。"""
-    match = re.search(r"^已创建反馈 ([0-9a-f]+)$", stdout.strip())
+    match = re.search(r"^已创建反馈 ([0-9a-f-]+)$", stdout.strip())
     assert match, f"create 输出不认识：{stdout!r}"
     return match.group(1)
 
@@ -42,6 +45,7 @@ def test_create_get_list_with_example(cli, provider, feedback_example, feedback_
     content = feedback_example["content"]
 
     fid = _created_id(cli("feedback", "create", "--content", content).stdout)
+    assert UUID_PATTERN.match(fid), f"反馈 id 不是 UUID：{fid}"
 
     record = _record(provider, fid)
     # 记录形状与契约字段一一对应。
@@ -90,9 +94,10 @@ def test_story_create_get_list_with_example(cli, provider, story_example) -> Non
     """拿示例故事 JSON 建一条，校验落盘形状与 cli 展示。"""
     raw = json.dumps(story_example, ensure_ascii=False)
     out = cli("story", "create", "--json", raw).stdout
-    match = re.search(r"^已创建用户故事 ([0-9a-f]+)$", out.strip())
+    match = re.search(r"^已创建用户故事 ([0-9a-f-]+)$", out.strip())
     assert match, f"story create 输出不认识：{out!r}"
     sid = match.group(1)
+    assert UUID_PATTERN.match(sid), f"故事 id 不是 UUID：{sid}"
 
     record = _story_record(provider, sid)
     assert record["name"] == story_example["name"]

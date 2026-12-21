@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +11,7 @@ import (
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 	quanttide_operation "github.com/quanttide/quanttide-operation-toolkit/packages/go/pkg"
 
+	"github.com/quanttide/qtcloud-operation-provider/internal/quality"
 	"github.com/quanttide/qtcloud-operation-provider/internal/storage"
 )
 
@@ -22,13 +22,15 @@ import (
 type MapHandler struct {
 	store   *storage.MapStore
 	stories *storage.StoryStore
+	rules   *storage.RuleStorage
+	judge   quality.Judge
 	auth    *identity.Client
 	authOff bool
 }
 
 // NewMapHandler 构造用户故事地图处理器。
-func NewMapHandler(s *storage.MapStore, stories *storage.StoryStore, auth *identity.Client, authOff bool) *MapHandler {
-	return &MapHandler{store: s, stories: stories, auth: auth, authOff: authOff}
+func NewMapHandler(s *storage.MapStore, stories *storage.StoryStore, rules *storage.RuleStorage, judge quality.Judge, auth *identity.Client, authOff bool) *MapHandler {
+	return &MapHandler{store: s, stories: stories, rules: rules, judge: judge, auth: auth, authOff: authOff}
 }
 
 // Register 挂上用户故事地图路由。
@@ -73,19 +75,18 @@ func (h *MapHandler) Create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", "请求体不是合法 JSON")
 		return
 	}
-	id, err := newMapID()
-	if err != nil {
-		httpx.WriteError(w, httpx.Flat, http.StatusInternalServerError, "internal_error", err.Error())
-		return
-	}
-	in.ID = id
+	in.ID = corestorage.NewID()
 	if !normalizeScope(w, &in) {
 		return
 	}
 	if !h.checkScopeFree(w, in.Business, in.Product, "") {
 		return
 	}
-	if !validateMap(w, h.stories, &in.StoryMap) {
+	labels, ok := validateMap(w, h.stories, &in.StoryMap)
+	if !ok {
+		return
+	}
+	if !judgeMap(w, h.judge, h.rules, r, &in.StoryMap, labels) {
 		return
 	}
 	now := auditStamp()
@@ -132,7 +133,11 @@ func (h *MapHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if !h.checkScopeFree(w, item.Business, item.Product, id) {
 		return
 	}
-	if !validateMap(w, h.stories, &item.StoryMap) {
+	labels, ok := validateMap(w, h.stories, &item.StoryMap)
+	if !ok {
+		return
+	}
+	if !judgeMap(w, h.judge, h.rules, r, &item.StoryMap, labels) {
 		return
 	}
 	// created_* 保留原值，只刷更新面。
@@ -204,10 +209,10 @@ func (h *MapHandler) checkScopeFree(w http.ResponseWriter, business, product, ex
 
 // validateMap 校验地图形状与落点引用，并补齐空数组。
 //
-// 形状复用标准库 StoryMap.Validate；平台已建档故事 ID 是 32 位 hex，不是 UUID，
-// 所以先把落点 story_id 换成占位 UUID 再交给标准库校验，故事是否存在另查故事库。
-// 同一故事重复出现先按原始 ID 判，避免错误信息落到占位 UUID 上。
-func validateMap(w http.ResponseWriter, stories *storage.StoryStore, m *quanttide_operation.StoryMap) bool {
+// 形状复用标准库 StoryMap.Validate；存量故事 ID 是 core 早期生成的 32 位 hex，
+// 不是 UUID，所以先把落点 story_id 换成占位 UUID 再交给标准库校验，故事是否存在
+// 另查故事库。同一故事重复出现先按原始 ID 判，避免错误信息落到占位 UUID 上。
+func validateMap(w http.ResponseWriter, stories *storage.StoryStore, m *quanttide_operation.StoryMap) ([]string, bool) {
 	if m.Journeys == nil {
 		m.Journeys = []quanttide_operation.Journey{}
 	}
@@ -219,11 +224,11 @@ func validateMap(w http.ResponseWriter, stories *storage.StoryStore, m *quanttid
 	for i, p := range m.Placements {
 		if p.StoryID == "" {
 			writeMapInvalid(w, fmt.Sprintf("第 %d 个落点的 story_id 不能为空", i+1))
-			return false
+			return nil, false
 		}
 		if seen[p.StoryID] {
 			writeMapInvalid(w, "同一故事在地图上出现多次："+p.StoryID)
-			return false
+			return nil, false
 		}
 		seen[p.StoryID] = true
 	}
@@ -236,20 +241,86 @@ func validateMap(w http.ResponseWriter, stories *storage.StoryStore, m *quanttid
 	}
 	if err := normalized.Validate(); err != nil {
 		writeMapInvalid(w, err.Error())
-		return false
+		return nil, false
 	}
 
+	labels := make([]string, len(m.Placements))
 	for i, p := range m.Placements {
-		if _, err := stories.Get(p.StoryID); err != nil {
+		story, err := stories.Get(p.StoryID)
+		if err != nil {
 			if errors.Is(err, corestorage.ErrNotFound) {
 				writeMapInvalid(w, fmt.Sprintf("第 %d 个落点的 story_id 指向不存在的用户故事：%s", i+1, p.StoryID))
-				return false
+				return nil, false
 			}
 			httpx.WriteError(w, httpx.Flat, http.StatusInternalServerError, "internal_error", err.Error())
-			return false
+			return nil, false
+		}
+		labels[i] = story.Label
+	}
+	return labels, true
+}
+
+// judgeMap 在写入地图前跑质检。
+//
+// 只送旅程位置路径与落点故事名：地图不抄正文，质检也就不该看正文。
+func judgeMap(w http.ResponseWriter, judge quality.Judge, rs *storage.RuleStorage, r *http.Request, m *quanttide_operation.StoryMap, storyLabels []string) bool {
+	if judge == nil {
+		return true
+	}
+	rules, err := loadMapRules(rs)
+	if err != nil {
+		writeQualityUnavailable(w, err)
+		return false
+	}
+	paths, order := journeyPaths(m)
+	placements := make([]quality.MapPlacement, 0, len(m.Placements))
+	for i, p := range m.Placements {
+		label := ""
+		if i < len(storyLabels) {
+			label = storyLabels[i]
+		}
+		placements = append(placements, quality.MapPlacement{Journey: paths[p.JourneyID], Story: label})
+	}
+	violations, err := judge.ReviewMap(r.Context(), order, placements, rules)
+	return acceptQuality(w, violations, err)
+}
+
+// journeyPaths 把旅程位置拼成「父 > 子」路径，兄弟先后按数组顺序。
+//
+// 返回 id 到路径的映射，以及按数组顺序排好的路径列表；validateMap 已保证 parent
+// 存在且不成环，这里只做拼接。
+func journeyPaths(m *quanttide_operation.StoryMap) (map[string]string, []string) {
+	labels := make(map[string]string, len(m.Journeys))
+	parents := make(map[string]string, len(m.Journeys))
+	for _, j := range m.Journeys {
+		labels[j.ID] = j.Label
+		if j.Parent != nil {
+			parents[j.ID] = *j.Parent
 		}
 	}
-	return true
+	paths := make(map[string]string, len(m.Journeys))
+	pathOf := func(id string) string {
+		if p, ok := paths[id]; ok {
+			return p
+		}
+		segments := []string{labels[id]}
+		cur := id
+		for depth := 0; depth < len(m.Journeys); depth++ {
+			parent, ok := parents[cur]
+			if !ok {
+				break
+			}
+			segments = append([]string{labels[parent]}, segments...)
+			cur = parent
+		}
+		paths[id] = strings.Join(segments, " > ")
+		return paths[id]
+	}
+	order := make([]string, 0, len(m.Journeys))
+	for _, j := range m.Journeys {
+		order = append(order, pathOf(j.ID))
+	}
+	return paths, order
 }
 
 // writeMapInvalid 返回地图校验失败。
@@ -264,15 +335,4 @@ func writeMapStoreError(w http.ResponseWriter, err error) {
 		return
 	}
 	httpx.WriteError(w, httpx.Flat, http.StatusInternalServerError, "internal_error", err.Error())
-}
-
-// newMapID 生成地图 id：规格要求 UUID，按 v4 生成。
-func newMapID() (string, error) {
-	b := make([]byte, 16)
-	if _, err := rand.Read(b); err != nil {
-		return "", fmt.Errorf("生成地图 id 失败：%w", err)
-	}
-	b[6] = (b[6] & 0x0f) | 0x40
-	b[8] = (b[8] & 0x3f) | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16]), nil
 }

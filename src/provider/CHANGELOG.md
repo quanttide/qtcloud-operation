@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 记录 id 改 UUID：core 升到 `packages/go v0.1.0-alpha.6`，`storage.NewID` 生成 UUID v4，反馈、故事、关联、规则的新建 id 与地图 id 一样是 UUID；存量 32 位 hex 记录不改写
+- 用户故事地图写入接质检：新增 `map` target 与两条默认规则（`map.journey-axis`、`map.label-shape`），建图与改图前调 DeepSeek，不合格 `422 quality_rejected`、质检不可用 `503 quality_unavailable`；地图质检只送旅程位置路径与落点故事名，不送故事正文
+- 规则播种改为按 target 补空：某个 target 一条规则都没有时播种它的默认规则，已有规则不覆盖；新增 target 上线时能补进存量集合
+
 ## [0.1.1-beta.2] - 2026-12-21
 
 ### 变更

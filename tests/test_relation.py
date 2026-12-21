@@ -22,17 +22,17 @@ def test_relation_create_get_list_delete(cli, provider, feedback_example, story_
     """连起来、查得到、重复被拒、断开后两头还在。"""
     fid = _created_id(
         cli("feedback", "create", "--content", feedback_example["content"]).stdout,
-        r"^已创建反馈 ([0-9a-f]+)$",
+        r"^已创建反馈 ([0-9a-f-]+)$",
     )
     raw = json.dumps(story_example, ensure_ascii=False)
     sid = _created_id(
         cli("story", "create", "--json", raw).stdout,
-        r"^已创建用户故事 ([0-9a-f]+)$",
+        r"^已创建用户故事 ([0-9a-f-]+)$",
     )
 
     rid = _created_id(
         cli("relation", "create", "--feedback", fid, "--story", sid).stdout,
-        r"^已建立关联 ([0-9a-f]+)$",
+        r"^已建立关联 ([0-9a-f-]+)$",
     )
 
     record = json.loads((provider["data_dir"] / "relations" / f"{rid}.json").read_text(encoding="utf-8"))

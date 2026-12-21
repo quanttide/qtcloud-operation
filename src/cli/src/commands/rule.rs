@@ -4,12 +4,12 @@ use serde_json::{json, Value};
 use crate::api::ApiClient;
 use crate::commands::audit_line;
 
-/// 质检规则子命令：对齐 provider `/rules`，规则按 feedback／story／relation 三层存放。
+/// 质检规则子命令：对齐 provider `/rules`，规则按 feedback／story／relation／map 四层存放。
 #[derive(Subcommand)]
 pub enum RuleCmd {
     /// 列出质检规则
     List {
-        /// 按对象层过滤：feedback、story 或 relation
+        /// 按对象层过滤：feedback、story、relation 或 map
         #[arg(long)]
         target: Option<String>,
     },
@@ -20,7 +20,7 @@ pub enum RuleCmd {
     },
     /// 新建质检规则
     Create {
-        /// 对象层：feedback、story 或 relation
+        /// 对象层：feedback、story、relation 或 map
         #[arg(long)]
         target: String,
         /// 规则键（全局唯一）
@@ -40,7 +40,7 @@ pub enum RuleCmd {
     Update {
         /// 规则 ID
         id: String,
-        /// 对象层：feedback、story 或 relation
+        /// 对象层：feedback、story、relation 或 map
         #[arg(long)]
         target: String,
         /// 规则键（全局唯一）

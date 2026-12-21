@@ -16,12 +16,13 @@ const (
 	TargetFeedback = "feedback"
 	TargetStory    = "story"
 	TargetRelation = "relation"
+	TargetMap      = "map"
 )
 
 // IsValidTarget 判断 target 是否在已知对象层里。
 func IsValidTarget(target string) bool {
 	switch target {
-	case TargetFeedback, TargetStory, TargetRelation:
+	case TargetFeedback, TargetStory, TargetRelation, TargetMap:
 		return true
 	}
 	return false
@@ -37,6 +38,14 @@ type FeedbackRule struct {
 
 // StoryRule 是用户故事的一条显式质检规则。
 type StoryRule struct {
+	Key      string
+	Title    string
+	Question string
+	Severity Severity
+}
+
+// MapRule 是用户故事地图的一条显式质检规则。
+type MapRule struct {
 	Key      string
 	Title    string
 	Question string
@@ -106,6 +115,24 @@ func DefaultRelationRules() []RelationRule {
 			Key:      "relation.support",
 			Title:    "反馈支撑故事",
 			Question: "这条反馈确实支撑这条用户故事吗？故事的主张能从反馈原话中找到对应判断或前提，而不是无关配对或仅字面重叠吗？",
+			Severity: SeverityHard,
+		},
+	}
+}
+
+// DefaultMapRules 返回首次播种到存储里的用户故事地图默认规则。
+func DefaultMapRules() []MapRule {
+	return []MapRule{
+		{
+			Key:      "map.journey-axis",
+			Title:    "横轴是旅程",
+			Question: "旅程位置按用户完成目标的过程从左向右、按 parent 分层吗？每个位置是一段用户旅程，而不是功能模块、团队分工或版本批次吗？",
+			Severity: SeverityHard,
+		},
+		{
+			Key:      "map.label-shape",
+			Title:    "名字是短名词短语",
+			Question: "旅程位置名与落在其上的故事名都是一行读得完的短名词短语吗？没有把句子、总结、验收或反馈原话塞进名字吗？",
 			Severity: SeverityHard,
 		},
 	}

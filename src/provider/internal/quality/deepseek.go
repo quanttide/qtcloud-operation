@@ -30,6 +30,7 @@ type Judge interface {
 	ReviewFeedback(ctx context.Context, content string, rules []FeedbackRule) ([]Violation, error)
 	ReviewStory(ctx context.Context, story quanttide_operation.Story, rules []StoryRule) ([]Violation, error)
 	ReviewRelation(ctx context.Context, feedback quanttide_operation.Feedback, story quanttide_operation.Story, rules []RelationRule) ([]Violation, error)
+	ReviewMap(ctx context.Context, journeys []string, placements []MapPlacement, rules []MapRule) ([]Violation, error)
 }
 
 // DeepSeekJudge 通过 DeepSeek 的 OpenAI 兼容接口按规则审查内容。
@@ -88,6 +89,14 @@ type judgeOutput struct {
 	Violations []Violation `json:"violations"`
 }
 
+// MapPlacement 是送给模型审查的一个落点：旅程位置路径与故事名。
+//
+// 地图只记位置、不抄正文，所以质检看到的也只有名字，不送故事内容。
+type MapPlacement struct {
+	Journey string `json:"journey"`
+	Story   string `json:"story"`
+}
+
 // storyView 是送给模型审查的用户故事内容面（不含 id 与审计键）。
 type storyView struct {
 	Name     string                          `json:"name"`
@@ -124,6 +133,15 @@ func storyPromptRules(rules []StoryRule) []promptRule {
 
 // relationPromptRules 把关联规则转成提示词规则行。
 func relationPromptRules(rules []RelationRule) []promptRule {
+	out := make([]promptRule, 0, len(rules))
+	for _, r := range rules {
+		out = append(out, promptRule{Key: r.Key, Title: r.Title, Question: r.Question, Severity: r.Severity})
+	}
+	return out
+}
+
+// mapPromptRules 把用户故事地图规则转成提示词规则行。
+func mapPromptRules(rules []MapRule) []promptRule {
 	out := make([]promptRule, 0, len(rules))
 	for _, r := range rules {
 		out = append(out, promptRule{Key: r.Key, Title: r.Title, Question: r.Question, Severity: r.Severity})
@@ -192,6 +210,28 @@ func (j *DeepSeekJudge) ReviewRelation(ctx context.Context, feedback quanttide_o
 	prompt := "对象类型：反馈—用户故事关联\n反馈正文：\n" + feedback.Content + "\n\n用户故事（JSON）：\n" + raw + "\n\n" +
 		rulesPrompt(relationPromptRules(rules))
 	return j.review(ctx, prompt)
+}
+
+// ReviewMap 按地图规则审查旅程骨架与落点。
+func (j *DeepSeekJudge) ReviewMap(ctx context.Context, journeys []string, placements []MapPlacement, rules []MapRule) ([]Violation, error) {
+	if len(rules) == 0 {
+		return nil, nil
+	}
+	var b strings.Builder
+	b.WriteString("对象类型：用户故事地图\n旅程位置（从左向右，用 > 表示子位置）：\n")
+	for _, journey := range journeys {
+		b.WriteString("- " + journey + "\n")
+	}
+	b.WriteString("\n落点（旅程位置 → 故事名）：\n")
+	if len(placements) == 0 {
+		b.WriteString("- （暂无落点）\n")
+	}
+	for _, p := range placements {
+		b.WriteString("- " + p.Journey + " → " + p.Story + "\n")
+	}
+	b.WriteString("\n")
+	b.WriteString(rulesPrompt(mapPromptRules(rules)))
+	return j.review(ctx, b.String())
 }
 
 // review 调用 DeepSeek 对话接口并解析违规列表。

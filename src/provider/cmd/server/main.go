@@ -70,7 +70,7 @@ func main() {
 	fh := handler.NewFeedbackHandler(feedbackStore, ruleStorage, judge, auth, cfg.AuthOff)
 	sh := handler.NewStoryHandler(storyStore, ruleStorage, judge, auth, cfg.AuthOff)
 	rh := handler.NewRelationHandler(storage.NewRelationStore(st), feedbackStore, storyStore, ruleStorage, judge, auth, cfg.AuthOff)
-	mh := handler.NewMapHandler(storage.NewMapStore(st), storyStore, auth, cfg.AuthOff)
+	mh := handler.NewMapHandler(storage.NewMapStore(st), storyStore, ruleStorage, judge, auth, cfg.AuthOff)
 	rulesH := handler.NewRuleHandler(ruleStorage, auth, cfg.AuthOff)
 
 	app := server.New()

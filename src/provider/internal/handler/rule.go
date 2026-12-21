@@ -40,7 +40,7 @@ func (h *RuleHandler) Register(mux *http.ServeMux) {
 func (h *RuleHandler) List(w http.ResponseWriter, r *http.Request) {
 	target := strings.TrimSpace(r.URL.Query().Get("target"))
 	if target != "" && !quality.IsValidTarget(target) {
-		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", "target 必须是 feedback、story 或 relation")
+		httpx.WriteError(w, httpx.Flat, http.StatusBadRequest, "invalid_request", "target 必须是 feedback、story、relation 或 map")
 		return
 	}
 	var (
@@ -87,7 +87,7 @@ func normalizeRulePayload(in *rulePayload) string {
 	in.Severity = quality.Severity(strings.TrimSpace(string(in.Severity)))
 
 	if !quality.IsValidTarget(in.Target) {
-		return "target 必须是 feedback、story 或 relation"
+		return "target 必须是 feedback、story、relation 或 map"
 	}
 	if in.Key == "" {
 		return "key 不能为空"

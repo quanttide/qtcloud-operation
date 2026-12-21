@@ -6,6 +6,10 @@
 
 ### Added
 
+- core `packages/go v0.1.0-alpha.6`：`storage.NewID` 改生成 UUID v4，记录 id 对齐规格；provider 升依赖，反馈／故事／关联／规则的新建 id 改为 UUID，存量 hex 不改写
+
+- provider、cli `0.1.1` 候选：用户故事地图写入接质检（新增 `map` target 与 `map.journey-axis`、`map.label-shape` 两条默认规则，只送旅程路径与落点故事名），规则播种改为按 target 补空；cli 的 `rule --target` 增加 `map`
+
 - studio `0.1.0-beta.6`：对齐 provider「一范围一图」（地图业务与产品必填，重复范围提示 `duplicate_map`）
 
 - provider `0.1.1-beta.2`、cli `0.1.1-beta.2`：用户故事地图按「一范围一图」收口，`business` 与 `product` 必填，同一业务、同一产品只允许一张图（重复 `409 duplicate_map`），cli 侧同步前置校验

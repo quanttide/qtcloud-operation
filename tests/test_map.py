@@ -46,7 +46,7 @@ def _story_id(cli) -> str:
         "criteria": [{"given": "课程云里已有两门课", "then": "报出至少一处衔接断层"}],
     }
     out = cli("story", "create", "--json", json.dumps(story, ensure_ascii=False)).stdout
-    return _created_id(out, r"^已创建用户故事 ([0-9a-f]+)$")
+    return _created_id(out, r"^已创建用户故事 ([0-9a-f-]+)$")
 
 
 def _map_payload(story_id: str) -> dict:

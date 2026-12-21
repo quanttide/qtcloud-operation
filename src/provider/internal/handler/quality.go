@@ -85,6 +85,21 @@ func loadRelationRules(rs *storage.RuleStorage) ([]quality.RelationRule, error) 
 	return rules, nil
 }
 
+// loadMapRules 取当前用户故事地图规则。
+func loadMapRules(rs *storage.RuleStorage) ([]quality.MapRule, error) {
+	if rs == nil {
+		return quality.DefaultMapRules(), nil
+	}
+	rules, err := rs.MapRules()
+	if err != nil {
+		return nil, err
+	}
+	if len(rules) == 0 {
+		log.Printf("警告：地图质检规则为空，本次写入直接放行")
+	}
+	return rules, nil
+}
+
 // judgeFeedback 在写入反馈前跑质检；返回 false 表示已写出拒绝响应。
 func judgeFeedback(w http.ResponseWriter, judge quality.Judge, rs *storage.RuleStorage, r *http.Request, content string) bool {
 	if judge == nil {

@@ -1,6 +1,6 @@
 """端到端：cli 的 rule 子命令对齐 provider `/rules`。
 
-provider 启动时播种 feedback／story／relation 三类默认规则；这里验证列表与过滤、详情、
+provider 启动时播种 feedback／story／relation／map 四类默认规则；这里验证列表与过滤、详情、
 增改删、默认 severity 与重复 key 被拒。
 """
 
@@ -25,7 +25,7 @@ RULE_KEYS = {
 
 def _created_id(stdout: str) -> str:
     """从 create 输出里取规则 ID。"""
-    match = re.search(r"^已创建规则 ([0-9a-f]+)$", stdout.strip())
+    match = re.search(r"^已创建规则 ([0-9a-f-]+)$", stdout.strip())
     assert match, f"rule create 输出不认识：{stdout!r}"
     return match.group(1)
 
@@ -43,6 +43,8 @@ def test_default_rules_list_get_and_filter(cli, provider) -> None:
     assert "feedback.judgement" in listing
     assert "story.three-parts" in listing
     assert "relation.support" in listing
+    assert "map.journey-axis" in listing
+    assert "map.label-shape" in listing
 
     filtered = cli("rule", "list", "--target", "feedback").stdout
     assert "feedback.judgement" in filtered
@@ -61,6 +63,10 @@ def test_default_rules_list_get_and_filter(cli, provider) -> None:
     bad = cli("rule", "list", "--target", "unknown", expect_ok=False)
     assert bad.returncode != 0
     assert "invalid_request" in bad.stderr
+
+    map_rules = cli("rule", "list", "--target", "map").stdout
+    assert "map.journey-axis" in map_rules
+    assert "feedback.judgement" not in map_rules
 
 
 def test_rule_create_update_delete(cli, provider) -> None:

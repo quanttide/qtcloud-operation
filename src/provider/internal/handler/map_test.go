@@ -39,7 +39,7 @@ func newMapServer(t *testing.T) (*http.ServeMux, *storage.StoryStore) {
 	sty := storage.NewStoryStore(st)
 	mux := http.NewServeMux()
 	handler.NewStoryHandler(sty, nil, nil, nil, true).Register(mux)
-	handler.NewMapHandler(storage.NewMapStore(st), sty, nil, true).Register(mux)
+	handler.NewMapHandler(storage.NewMapStore(st), sty, nil, nil, nil, true).Register(mux)
 	return mux, sty
 }
 
@@ -226,7 +226,7 @@ func TestMapUpdateDeleteRequiresAuthor(t *testing.T) {
 	client := identity.New(authSrv.URL)
 	mux := http.NewServeMux()
 	handler.NewStoryHandler(sty, nil, nil, client, false).Register(mux)
-	handler.NewMapHandler(storage.NewMapStore(st), sty, client, false).Register(mux)
+	handler.NewMapHandler(storage.NewMapStore(st), sty, nil, nil, client, false).Register(mux)
 
 	sid := createMapStory(t, mux, "Bearer token-u1")
 	payload := mapPayload(
