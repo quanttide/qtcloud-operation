@@ -438,6 +438,20 @@ class FakeBackend {
     if (method == 'POST') {
       final content = _parseMap(body);
       if (content == null) return _error(400, 'invalid_request');
+      final business = _nonEmpty(body['business'])
+          ? (body['business'] as String).trim()
+          : '';
+      final product = _nonEmpty(body['product'])
+          ? (body['product'] as String).trim()
+          : '';
+      if (business.isEmpty || product.isEmpty) {
+        return _error(400, 'invalid_request');
+      }
+      if (maps.any(
+        (row) => row['business'] == business && row['product'] == product,
+      )) {
+        return _error(409, 'duplicate_map');
+      }
       final record = <String, dynamic>{
         'id': 'map-${++_seq}',
         ...content,
@@ -445,8 +459,8 @@ class FakeBackend {
         'updated_by': _user,
         'created_at': _stamp,
         'updated_at': _stamp,
-        if (_nonEmpty(body['business'])) 'business': body['business'],
-        if (_nonEmpty(body['product'])) 'product': body['product'],
+        'business': business,
+        'product': product,
       };
       maps.add(record);
       return _json(record, 201);
@@ -458,18 +472,27 @@ class FakeBackend {
     if (method == 'PUT') {
       final content = _parseMap(body);
       if (content == null) return _error(400, 'invalid_request');
+      final business = _nonEmpty(body['business'])
+          ? (body['business'] as String).trim()
+          : '';
+      final product = _nonEmpty(body['product'])
+          ? (body['product'] as String).trim()
+          : '';
+      if (business.isEmpty || product.isEmpty) {
+        return _error(400, 'invalid_request');
+      }
+      if (maps.any(
+        (row) =>
+            row['id'] != id &&
+            row['business'] == business &&
+            row['product'] == product,
+      )) {
+        return _error(409, 'duplicate_map');
+      }
       record['journeys'] = content['journeys'];
       record['placements'] = content['placements'];
-      if (_nonEmpty(body['business'])) {
-        record['business'] = body['business'];
-      } else {
-        record.remove('business');
-      }
-      if (_nonEmpty(body['product'])) {
-        record['product'] = body['product'];
-      } else {
-        record.remove('product');
-      }
+      record['business'] = business;
+      record['product'] = product;
       record['updated_by'] = _user;
       record['updated_at'] = _stamp;
       return _json(record);

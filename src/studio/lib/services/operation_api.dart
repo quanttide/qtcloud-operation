@@ -337,9 +337,9 @@ class OperationApi {
     final body = <String, dynamic>{
       'journeys': journeys.map((j) => j.toJson()).toList(),
       'placements': placements.map((p) => p.toJson()).toList(),
+      'business': business ?? '',
+      'product': product ?? '',
     };
-    if (business != null && business.isNotEmpty) body['business'] = business;
-    if (product != null && product.isNotEmpty) body['product'] = product;
     return body;
   }
 
@@ -456,6 +456,7 @@ class OperationApi {
       'not_author' => '只能改自己提交的记录',
       'duplicate_relation' => '这对反馈与用户故事已经连过',
       'duplicate_rule' => '规则 key 已存在',
+      'duplicate_map' => '这个业务与产品组合已经有地图了',
       'quality_rejected' => '内容未通过质检',
       'quality_unavailable' => '质检服务不可用，本次写入未保存',
       'invalid_request' => '请求内容不合法',
@@ -464,6 +465,7 @@ class OperationApi {
     };
     final reason = switch (code) {
       'quality_rejected' when detail.isNotEmpty => '$mapped：$detail',
+      'duplicate_map' when detail.isNotEmpty => '$mapped：$detail',
       'invalid_request' when detail.isNotEmpty => '$mapped：$detail',
       _ => mapped ?? detail,
     };

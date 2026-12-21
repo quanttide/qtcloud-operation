@@ -6,6 +6,8 @@
 
 ### Added
 
+- studio `0.1.0-beta.6`：对齐 provider「一范围一图」（地图业务与产品必填，重复范围提示 `duplicate_map`）
+
 - provider `0.1.1-beta.2`、cli `0.1.1-beta.2`：用户故事地图按「一范围一图」收口，`business` 与 `product` 必填，同一业务、同一产品只允许一张图（重复 `409 duplicate_map`），cli 侧同步前置校验
 
 - studio `0.1.0-beta.5`：导航新增「地图」，对齐 provider `/maps` 用户故事地图（列表、二维视图、点开故事详情、新建／编辑／删除）；标准库 `quanttide_operation` 升到 0.1.3

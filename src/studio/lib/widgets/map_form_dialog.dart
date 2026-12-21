@@ -366,17 +366,20 @@ class _MapFormDialogState extends State<MapFormDialog> {
                 TextFormField(
                   controller: _business,
                   decoration: const InputDecoration(
-                    labelText: '业务标记（可选）',
+                    labelText: '业务标记',
+                    helperText: '一范围一图，业务与产品共同决定图名',
                     border: OutlineInputBorder(),
                   ),
+                  validator: (value) => _required(value, '业务标记'),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _product,
                   decoration: const InputDecoration(
-                    labelText: '产品标记（可选）',
+                    labelText: '产品标记',
                     border: OutlineInputBorder(),
                   ),
+                  validator: (value) => _required(value, '产品标记'),
                 ),
                 if (_error.isNotEmpty) ...[
                   const SizedBox(height: 12),

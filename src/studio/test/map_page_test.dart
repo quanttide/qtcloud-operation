@@ -59,6 +59,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('目标位置').last);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(TextFormField).at(1));
+    await tester.enterText(find.byType(TextFormField).at(1), 'qtcloud');
+    await tester.ensureVisible(find.byType(TextFormField).at(2));
+    await tester.enterText(find.byType(TextFormField).at(2), 'course');
     await tester.tap(find.widgetWithText(FilledButton, '保存'));
     await tester.pumpAndSettle();
 
@@ -66,10 +70,12 @@ void main() {
     final created = backend.maps.last;
     expect(created['journeys'], hasLength(1));
     expect(created['placements'], hasLength(1));
-    expect(find.text('未标记范围'), findsOneWidget);
+    expect(created['business'], 'qtcloud');
+    expect(created['product'], 'course');
+    expect(find.text('qtcloud · course'), findsOneWidget);
 
     // 编辑位置名。
-    await tester.tap(find.text('未标记范围'));
+    await tester.tap(find.text('qtcloud · course'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('编辑'));
     await tester.pumpAndSettle();
@@ -83,7 +89,7 @@ void main() {
     expect((edited['journeys'] as List).first['label'], '改后位置');
 
     // 删除这张地图。
-    await tester.tap(find.text('未标记范围'));
+    await tester.tap(find.text('qtcloud · course'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('删除'));
     await tester.pumpAndSettle();
@@ -92,6 +98,30 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '删除'));
     await tester.pumpAndSettle();
 
+    expect(backend.maps, hasLength(1));
+  });
+  testWidgets('同一业务与产品不能建第二张地图', (tester) async {
+    final backend = FakeBackend();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapPage(api: backend.api(), token: testToken),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, '新建地图'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '重复范围');
+    await tester.ensureVisible(find.byType(TextFormField).at(1));
+    await tester.enterText(find.byType(TextFormField).at(1), 'qtcloud');
+    await tester.ensureVisible(find.byType(TextFormField).at(2));
+    await tester.enterText(find.byType(TextFormField).at(2), 'operation');
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('已经有地图'), findsOneWidget);
     expect(backend.maps, hasLength(1));
   });
 }
