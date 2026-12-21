@@ -65,6 +65,8 @@ void main() {
     await tester.tap(find.text('新课衔接诊断'));
     await tester.pumpAndSettle();
     expect(find.textContaining('反馈 f-001'), findsOneWidget);
+    await tester.ensureVisible(find.text('断开'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('断开'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '断开'));
@@ -75,6 +77,8 @@ void main() {
 
     // 编辑故事
     await tester.tap(find.text('新课衔接诊断'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('编辑'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
@@ -87,6 +91,8 @@ void main() {
 
     // 删除故事
     await tester.tap(find.text('改名故事'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('删除'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('删除'));
     await tester.pumpAndSettle();

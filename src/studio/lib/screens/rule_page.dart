@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../models/quality_rule.dart';
 import '../services/operation_api.dart';
+import '../theme.dart';
 import '../widgets/api_error.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/error_view.dart';
 import '../widgets/rule_form_dialog.dart';
+import '../widgets/studio_ui.dart';
 
 /// 质检规则页：展示 provider `/rules`，可按对象层过滤，支持新建、查看、编辑、删除。
 ///
@@ -141,58 +143,70 @@ class _RulePageState extends State<RulePage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
-        final theme = Theme.of(dialogContext);
-        return AlertDialog(
-          title: Text(item.title),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: SingleChildScrollView(
+        return StudioDetailDialog(
+          icon: Icons.fact_check_outlined,
+          title: item.title,
+          subtitle: '质检规则 · ${QualityRule.targetLabel(item.target)}',
+          sections: [
+            StudioDetailSection(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    '对象层：${QualityRule.targetLabel(item.target)}　'
-                    '处置力度：${QualityRule.severityLabel(item.severity)}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 12),
-                  Text('判定问题', style: theme.textTheme.titleSmall),
-                  const SizedBox(height: 4),
-                  SelectableText(item.question),
+                  const StudioSectionTitle(title: '判定问题'),
                   const SizedBox(height: 16),
-                  Text('ID：${item.id}', style: theme.textTheme.bodySmall),
-                  Text('key：${item.key}', style: theme.textTheme.bodySmall),
-                  Text(
-                    '建档：${item.createdBy}　${item.createdAt}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  Text(
-                    '更新：${item.updatedBy}　${item.updatedAt}',
-                    style: theme.textTheme.bodySmall,
+                  SelectableText(
+                    item.question,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.65,
+                      color: Color(0xFF202B3E),
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
+            StudioDetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const StudioSectionTitle(title: '规则信息'),
+                  const SizedBox(height: 16),
+                  StudioInfoField(
+                    label: '对象层',
+                    value: QualityRule.targetLabel(item.target),
+                  ),
+                  StudioInfoField(
+                    label: '处置力度',
+                    value: QualityRule.severityLabel(item.severity),
+                  ),
+                  StudioInfoField(label: '规则键', value: item.key),
+                  StudioInfoField(
+                    label: '建档',
+                    value: '${item.createdBy}　${item.createdAt}',
+                  ),
+                  StudioInfoField(
+                    label: '更新',
+                    value: '${item.updatedBy}　${item.updatedAt}',
+                  ),
+                ],
+              ),
+            ),
+          ],
+          techMeta: 'key: ${item.key}\nID: ${item.id}',
           actions: [
-            TextButton(
+            OutlinedButton.icon(
               onPressed: () {
                 Navigator.of(dialogContext).pop();
                 _edit(item);
               },
-              child: const Text('编辑'),
+              icon: const Icon(Icons.edit_outlined, size: 16),
+              label: const Text('编辑'),
             ),
-            TextButton(
+            StudioDangerButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop();
                 _delete(item);
               },
-              child: const Text('删除'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('关闭'),
             ),
           ],
         );
@@ -200,61 +214,24 @@ class _RulePageState extends State<RulePage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('质检规则')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('质检规则', style: theme.textTheme.headlineSmall),
-                      const SizedBox(height: 4),
-                      Text(
-                        '写入反馈、故事或关联前按这里的规则质检，未通过会列出违规规则与理由。',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                FilledButton.icon(
-                  onPressed: _busy ? null : _create,
-                  icon: const Icon(Icons.add),
-                  label: const Text('新建规则'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              children: [
-                ChoiceChip(
-                  label: const Text('全部'),
-                  selected: _target.isEmpty,
-                  onSelected: (_) => _selectTarget(''),
-                ),
-                for (final target in const ['feedback', 'story', 'relation'])
-                  ChoiceChip(
-                    label: Text(QualityRule.targetLabel(target)),
-                    selected: _target == target,
-                    onSelected: (_) => _selectTarget(target),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Expanded(child: _buildBody(theme)),
-          ],
-        ),
+  Widget _targetChip(String value, String label) {
+    final selected = _target == value;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => _selectTarget(value),
+      selectedColor: StudioColors.blueSoft,
+      backgroundColor: StudioColors.surface,
+      side: BorderSide(
+        color: selected ? StudioColors.focusLine : StudioColors.line,
       ),
+      labelStyle: TextStyle(
+        fontSize: 12,
+        color: selected ? StudioColors.blue : StudioColors.chipInk,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     );
   }
 
@@ -264,7 +241,121 @@ class _RulePageState extends State<RulePage> {
     _load();
   }
 
-  Widget _buildBody(ThemeData theme) {
+  Widget _card(QualityRule item) {
+    return StudioHoverCard(
+      onTap: () => _open(item),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StudioPill(
+                  text: QualityRule.targetLabel(item.target),
+                  tone: StudioPillTone.blue,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  item.title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: StudioColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  item.question,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: StudioColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 11),
+                Text(
+                  '${item.key} · ${item.id}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 0.2,
+                    color: Color(0xFF8993A3),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 18),
+          StudioPill(text: QualityRule.severityLabel(item.severity)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('质检规则')),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 720;
+          final items = _items;
+          final countLabel = items == null ? '' : '共 ${items.length} 条规则';
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1160),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  compact ? 15 : 40,
+                  compact ? 25 : 34,
+                  compact ? 15 : 40,
+                  16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    StudioPageHeader(
+                      title: '质检规则',
+                      description: '写入反馈、故事或关联前按这里的规则质检，未通过会列出违规规则与理由。',
+                      actionLabel: '新建规则',
+                      onAction: _busy ? null : _create,
+                    ),
+                    const SizedBox(height: 25),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _targetChip('', '全部'),
+                              _targetChip('feedback', '反馈'),
+                              _targetChip('story', '故事'),
+                              _targetChip('relation', '关联'),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        StudioCountLabel(text: countLabel),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Expanded(child: _buildBody()),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildBody() {
     if (_error.isNotEmpty) {
       return ErrorView(message: _error, onRetry: _load);
     }
@@ -273,54 +364,12 @@ class _RulePageState extends State<RulePage> {
       return const Text('加载中…');
     }
     if (items.isEmpty) {
-      return const Text('还没有质检规则。');
+      return const StudioEmptyState(message: '还没有质检规则。');
     }
     return ListView.separated(
       itemCount: items.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        return Card(
-          margin: EdgeInsets.zero,
-          child: InkWell(
-            onTap: () => _open(item),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Chip(
-                        label: Text(QualityRule.targetLabel(item.target)),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        QualityRule.severityLabel(item.severity),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(item.title, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.question,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${item.key} · ${item.id}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+      separatorBuilder: (context, index) => const SizedBox(height: 10),
+      itemBuilder: (context, index) => _card(items[index]),
     );
   }
 }

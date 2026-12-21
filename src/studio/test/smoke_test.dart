@@ -9,7 +9,6 @@ void main() {
     await tester.pumpWidget(OperationStudioApp(api: fakeApi()));
     await tester.pumpAndSettle();
 
-    expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.text('反馈'), findsWidgets);
     expect(find.text('故事'), findsOneWidget);
     expect(find.textContaining('在没有这个平台之前'), findsOneWidget);
@@ -42,7 +41,13 @@ void main() {
 
     await tester.tap(find.text('登录'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), testToken);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      testToken,
+    );
     await tester.tap(find.widgetWithText(FilledButton, '登录'));
     await tester.pumpAndSettle();
 

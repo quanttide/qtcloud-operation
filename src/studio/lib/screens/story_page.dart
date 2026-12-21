@@ -4,13 +4,15 @@ import 'package:quanttide_operation/quanttide_operation.dart';
 import '../models/platform_feedback.dart';
 import '../models/platform_story.dart';
 import '../services/operation_api.dart';
+import '../theme.dart';
 import '../widgets/api_error.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/error_view.dart';
 import '../widgets/excerpt.dart';
 import '../widgets/story_form_dialog.dart';
+import '../widgets/studio_ui.dart';
 
-/// 故事栏：展示 provider `/stories`，支持新建、查看、编辑、删除，
+/// 故事栏：展示 provider `/stories`，支持搜索、新建、查看、编辑、删除，
 /// 以及在其详情中维护与反馈的关联（`/relations`）。
 class StoryPage extends StatefulWidget {
   /// 构造故事页。
@@ -34,9 +36,11 @@ class _StoryRelation {
 }
 
 class _StoryPageState extends State<StoryPage> {
+  final TextEditingController _search = TextEditingController();
   List<PlatformStory>? _stories;
   Map<String, PlatformFeedback> _feedbacksById = const {};
   List<FeedbackToStory> _relations = const [];
+  String _query = '';
   String _error = '';
   bool _busy = false;
 
@@ -46,6 +50,12 @@ class _StoryPageState extends State<StoryPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -225,110 +235,87 @@ class _StoryPageState extends State<StoryPage> {
   String _criterionText(int index, Criterion criterion) {
     final when = criterion.when;
     final whenPart = when == null || when.isEmpty ? '' : '当 $when，';
-    return '${index + 1}. 给定 ${criterion.given}，$whenPart则应 ${criterion.then}';
+    return '给定 ${criterion.given}，$whenPart则应 ${criterion.then}';
   }
 
-  void _open(PlatformStory item) {
+  String _tags(PlatformStory item) => [
+    item.business ?? '',
+    item.product ?? '',
+  ].where((s) => s.isNotEmpty).join(' · ');
+
+  List<PlatformStory> _filtered(List<PlatformStory> items) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return items;
+    return items.where((item) {
+      final haystack = [
+        item.label,
+        item.name,
+        item.body.who,
+        item.body.what,
+        item.body.why,
+        item.id,
+        for (final c in item.criteria) '${c.given} ${c.when ?? ''} ${c.then}',
+      ].join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+  }
+
+  void _openFeedback(PlatformFeedback feedback) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
-        final theme = Theme.of(dialogContext);
-        final links = _relationsForStory(item.id);
-        return AlertDialog(
-          title: Text(item.label),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: SingleChildScrollView(
+        final tags = [
+          feedback.business ?? '',
+          feedback.product ?? '',
+        ].where((s) => s.isNotEmpty).join(' · ');
+        return StudioDetailDialog(
+          icon: Icons.chat_bubble_outline,
+          title: '反馈',
+          subtitle: tags.isEmpty ? '原话反馈' : '反馈 · $tags',
+          sections: [
+            StudioDetailSection(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _Field(label: '谁', value: item.body.who),
-                  _Field(label: '什么', value: item.body.what),
-                  _Field(label: '为什么', value: item.body.why),
-                  const SizedBox(height: 12),
-                  Text('验收', style: theme.textTheme.titleSmall),
-                  for (var i = 0; i < item.criteria.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(_criterionText(i, item.criteria[i])),
+                  const StudioSectionTitle(title: '原话'),
+                  const SizedBox(height: 16),
+                  SelectableText(
+                    feedback.content.trim().isEmpty
+                        ? '（暂无正文）'
+                        : feedback.content,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.65,
+                      color: Color(0xFF202B3E),
                     ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text('来源反馈', style: theme.textTheme.titleSmall),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: () {
-                          Navigator.of(dialogContext).pop();
-                          _addRelation(item);
-                        },
-                        icon: const Icon(Icons.add_link, size: 18),
-                        label: const Text('添加关联'),
-                      ),
-                    ],
                   ),
-                  if (links.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Text('暂无关联反馈。'),
-                    )
-                  else
-                    for (final link in links)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                link.feedback == null
-                                    ? '· （反馈不存在）（反馈 ${link.relation.feedbackId} · 关联 ${link.relation.id}）'
-                                    : '· ${excerptOf(link.feedback!.content, max: 120)}（反馈 ${link.relation.feedbackId} · 关联 ${link.relation.id}）',
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.of(dialogContext).pop();
-                                _deleteRelation(link.relation);
-                              },
-                              child: const Text('断开'),
-                            ),
-                          ],
-                        ),
-                      ),
-                  const SizedBox(height: 12),
-                  Text('ID：${item.id}', style: theme.textTheme.bodySmall),
-                  if ((item.business ?? '').isNotEmpty)
-                    Text(
-                      '业务：${item.business}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  if ((item.product ?? '').isNotEmpty)
-                    Text(
-                      '产品：${item.product}',
-                      style: theme.textTheme.bodySmall,
-                    ),
                 ],
               ),
             ),
-          ),
+            StudioDetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const StudioSectionTitle(title: '记录'),
+                  const SizedBox(height: 16),
+                  StudioInfoField(
+                    label: '建档',
+                    value:
+                        '${feedback.feedback.createdBy}　${feedback.feedback.createdAt}',
+                  ),
+                  StudioInfoField(
+                    label: '更新',
+                    value:
+                        '${feedback.feedback.updatedBy}　${feedback.feedback.updatedAt}',
+                  ),
+                ],
+              ),
+            ),
+          ],
+          techMeta:
+              '${tags.isEmpty ? '未标记业务 · 未标记产品' : tags}\nID: ${feedback.id}',
           actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                _edit(item);
-              },
-              child: const Text('编辑'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                _delete(item);
-              },
-              child: const Text('删除'),
-            ),
-            TextButton(
+            OutlinedButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('关闭'),
             ),
@@ -338,77 +325,307 @@ class _StoryPageState extends State<StoryPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
+  Widget _feedbackLinkCard(BuildContext dialogContext, _StoryRelation link) {
+    final feedback = link.feedback;
+    final date = feedback == null ? '' : dateOf(feedback.feedback.createdAt);
+    final source = feedback == null
+        ? '原始反馈不存在'
+        : '原始反馈${date.isEmpty ? '' : ' · $date'}';
+    final small =
+        '$source · 反馈 ${link.relation.feedbackId} · 关联 ${link.relation.id}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
+      decoration: BoxDecoration(
+        color: StudioColors.feedbackBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: StudioColors.feedbackLine),
+      ),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('故事', style: theme.textTheme.headlineSmall),
-                    const SizedBox(height: 4),
-                    Text(
-                      '从反馈提炼的用户故事，点开看三段与验收，并维护与来源反馈的关联。',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
+          Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: Color(0xFFEAF1FF),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.description_outlined,
+              size: 18,
+              color: Color(0xFF285FCB),
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  feedback == null
+                      ? '（反馈不存在）'
+                      : excerptOf(feedback.content, max: 120),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: StudioColors.ink,
+                  ),
                 ),
-              ),
-              FilledButton.icon(
-                onPressed: _busy ? null : _create,
-                icon: const Icon(Icons.add),
-                label: const Text('新建故事'),
+                const SizedBox(height: 5),
+                Text(
+                  small,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 1.5,
+                    color: StudioColors.subtle,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (feedback != null)
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                    _openFeedback(feedback);
+                  },
+                  child: const Text('查看详情 →'),
+                ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  _deleteRelation(link.relation);
+                },
+                child: const Text('断开'),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Expanded(child: _buildBody(theme)),
         ],
       ),
     );
   }
 
-  Widget _buildBody(ThemeData theme) {
-    if (_error.isNotEmpty) {
-      return ErrorView(message: _error, onRetry: _load);
-    }
-    final stories = _stories;
-    if (stories == null) {
-      return const Text('加载中…');
-    }
-    if (stories.isEmpty) {
-      return const Text('还没有故事。');
-    }
-    return ListView.separated(
-      itemCount: stories.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final item = stories[index];
-        return Card(
-          margin: EdgeInsets.zero,
-          child: InkWell(
-            onTap: () => _open(item),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+  void _open(PlatformStory item) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final links = _relationsForStory(item.id);
+        final tags = _tags(item);
+        return StudioDetailDialog(
+          icon: Icons.menu_book_outlined,
+          title: item.label,
+          status: links.isEmpty ? null : '已关联反馈',
+          subtitle: tags.isEmpty ? '用户故事' : '用户故事 · $tags',
+          sections: [
+            StudioDetailSection(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.label, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(excerptOf(item.body.what, max: 100)),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${item.criteria.length} 条验收 · ${item.id}',
-                    style: theme.textTheme.bodySmall,
+                  const StudioSectionTitle(title: '故事描述'),
+                  const SizedBox(height: 16),
+                  StudioInfoField(label: '谁', value: item.body.who),
+                  StudioInfoField(label: '做什么', value: item.body.what),
+                  StudioInfoField(label: '为什么', value: item.body.why),
+                ],
+              ),
+            ),
+            StudioDetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StudioSectionTitle(
+                    title: '验收标准',
+                    badge: '${item.criteria.length} 条',
                   ),
+                  const SizedBox(height: 16),
+                  for (var i = 0; i < item.criteria.length; i++)
+                    StudioCriterionTile(
+                      index: i + 1,
+                      text: _criterionText(i, item.criteria[i]),
+                    ),
+                ],
+              ),
+            ),
+            StudioDetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const StudioSectionTitle(title: '来源反馈'),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          _addRelation(item);
+                        },
+                        icon: const Icon(Icons.add_link, size: 16),
+                        label: const Text('添加关联'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (links.isEmpty)
+                    const Text(
+                      '暂无关联反馈。',
+                      style: TextStyle(fontSize: 13, color: StudioColors.muted),
+                    )
+                  else
+                    for (final link in links)
+                      _feedbackLinkCard(dialogContext, link),
+                ],
+              ),
+            ),
+          ],
+          techMeta: '${tags.isEmpty ? '未标记业务 · 未标记产品' : tags}\nID: ${item.id}',
+          actions: [
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _edit(item);
+              },
+              icon: const Icon(Icons.edit_outlined, size: 16),
+              label: const Text('编辑'),
+            ),
+            StudioDangerButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _delete(item);
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _card(PlatformStory item) {
+    final links = _relationsForStory(item.id);
+    return StudioHoverCard(
+      onTap: () => _open(item),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.label,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: StudioColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  excerptOf(item.body.what, max: 100),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: StudioColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 11),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.assignment_outlined,
+                          size: 14,
+                          color: Color(0xFF8993A3),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${item.criteria.length} 条验收',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF8993A3),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      item.id,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 0.2,
+                        color: Color(0xFF8993A3),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 18),
+          StudioPill(text: links.isEmpty ? '未关联反馈' : '已关联反馈'),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 720;
+        final stories = _stories;
+        final filtered = stories == null ? null : _filtered(stories);
+        final countLabel = _query.trim().isEmpty
+            ? (stories == null ? '' : '共 ${stories.length} 条故事')
+            : (filtered == null ? '' : '显示 ${filtered.length} 条故事');
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1160),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? 15 : 40,
+                compact ? 25 : 34,
+                compact ? 15 : 40,
+                16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StudioPageHeader(
+                    title: '故事',
+                    description: '从反馈提炼用户故事，串联需求与验收，推动产品迭代。',
+                    actionLabel: '新建故事',
+                    onAction: _busy ? null : _create,
+                  ),
+                  const SizedBox(height: 25),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: StudioSearchField(
+                            controller: _search,
+                            hint: '搜索故事标题或关键词…',
+                            onChanged: (value) =>
+                                setState(() => _query = value),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      StudioCountLabel(text: countLabel),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(child: _buildBody()),
                 ],
               ),
             ),
@@ -417,29 +634,25 @@ class _StoryPageState extends State<StoryPage> {
       },
     );
   }
-}
 
-class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: '$label：',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            TextSpan(text: value),
-          ],
-        ),
-      ),
+  Widget _buildBody() {
+    if (_error.isNotEmpty) {
+      return ErrorView(message: _error, onRetry: _load);
+    }
+    final stories = _stories;
+    if (stories == null) {
+      return const Text('加载中…');
+    }
+    final visible = _filtered(stories);
+    if (visible.isEmpty) {
+      return StudioEmptyState(
+        message: _query.trim().isEmpty ? '还没有故事。' : '没有找到匹配的故事',
+      );
+    }
+    return ListView.separated(
+      itemCount: visible.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 10),
+      itemBuilder: (context, index) => _card(visible[index]),
     );
   }
 }

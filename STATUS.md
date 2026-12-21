@@ -11,7 +11,7 @@
 | Lite (`src/lite`) | 0.1.0-alpha.3 | 「反馈」页接 provider，反馈模型复用标准库 |
 | Site (`src/site`) | — | 骨架已起，页面未定 |
 | Provider (`src/provider`) | 0.1.1-alpha.2 | 反馈、用户故事、反馈—故事关联、质检规则四套接口 + 账号系统：读公开，写需登录用户，反馈/故事/关联改删限本人；平台层可选 business／product；质检规则存 OSS，写入前调 DeepSeek 拦截不合格内容 |
-| Studio (`src/studio`) | 0.1.0-beta.2 | 反馈、故事两条导航，读写对齐 cli（含关联维护、质检规则维护、令牌登录）；写入被质检拦截时列出违规规则；线上 `studio.operation.cloud.quanttide.com`；标准库 0.1.2 |
+| Studio (`src/studio`) | 0.1.0-beta.3 | 反馈、故事两条导航，读写对齐 cli（含关联维护、质检规则维护、令牌登录），支持关键词搜索；按视觉稿重做界面（顶栏、88px 侧栏、搜索与计数、悬浮卡片、分节详情弹窗、窄屏紧凑布局）；写入被质检拦截时列出违规规则；线上 `studio.operation.cloud.quanttide.com`；标准库 0.1.2 |
 | Docs (`docs`) | — | 已起站，内容待补 |
 
 版本号归项目负责人定，本文件只记现状。

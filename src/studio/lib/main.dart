@@ -8,6 +8,7 @@ import 'screens/story_page.dart';
 import 'services/auth_api.dart';
 import 'services/operation_api.dart';
 import 'services/token_store.dart';
+import 'theme.dart';
 import 'widgets/login_dialog.dart';
 
 void main() => runApp(const OperationStudioApp());
@@ -25,10 +26,7 @@ class OperationStudioApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: '量潮产品运营工作台',
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF0969DA),
-        useMaterial3: true,
-      ),
+      theme: buildStudioTheme(),
       home: HomePage(api: api, authApi: authApi),
     );
   }
@@ -112,62 +110,247 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('量潮产品运营工作台'),
-        actions: [
+      body: SafeArea(
+        child: Column(
+          children: [
+            _TopBar(
+              user: _user,
+              onLogin: _login,
+              onLogout: _logout,
+              onOpenRules: _openRules,
+            ),
+            Expanded(
+              child: Row(
+                children: [
+                  _Sidebar(
+                    index: _index,
+                    onSelect: (i) => setState(() => _index = i),
+                    version: operation.version,
+                  ),
+                  Expanded(
+                    child: _index == 0
+                        ? FeedbackPage(api: _api, token: _token)
+                        : StoryPage(api: _api, token: _token),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.user,
+    required this.onLogin,
+    required this.onLogout,
+    required this.onOpenRules,
+  });
+
+  final UserInfo? user;
+  final VoidCallback onLogin;
+  final VoidCallback onLogout;
+  final VoidCallback onOpenRules;
+
+  static const _actionStyle = ButtonStyle(
+    foregroundColor: WidgetStatePropertyAll(Color(0xFF566176)),
+    textStyle: WidgetStatePropertyAll(
+      TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+    ),
+    padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 720;
+    return Container(
+      height: compact ? 56 : 64,
+      decoration: const BoxDecoration(
+        color: StudioColors.surface,
+        border: Border(bottom: BorderSide(color: StudioColors.line)),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 28),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF3478EF), Color(0xFF1748AD)],
+              ),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const Text(
+              '潮',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              '量潮产品运营工作台',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: compact ? 14 : 17,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+                color: StudioColors.ink,
+              ),
+            ),
+          ),
+          const Spacer(),
           TextButton.icon(
-            onPressed: _openRules,
-            icon: const Icon(Icons.fact_check_outlined),
+            onPressed: onOpenRules,
+            style: _actionStyle,
+            icon: const Icon(Icons.fact_check_outlined, size: 18),
             label: const Text('质检规则'),
           ),
-          if (_user != null) ...[
-            Center(child: Text('已登录：${_user!.displayName}')),
-            TextButton(onPressed: _logout, child: const Text('退出')),
-          ] else
-            TextButton.icon(
-              onPressed: _login,
-              icon: const Icon(Icons.person_outline),
-              label: const Text('登录'),
-            ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: _index,
-            labelType: NavigationRailLabelType.all,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: const [
-              NavigationRailDestination(
-                icon: Icon(Icons.chat_bubble_outline),
-                selectedIcon: Icon(Icons.chat_bubble),
-                label: Text('反馈'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book),
-                label: Text('故事'),
-              ),
-            ],
-            trailing: Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Tooltip(
-                message: '产品运营标准库版本',
+          if (user != null) ...[
+            if (!compact)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
-                  'v${operation.version}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  '已登录：${user!.displayName}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: StudioColors.muted,
+                  ),
                 ),
               ),
+            TextButton(
+              onPressed: onLogout,
+              style: _actionStyle,
+              child: const Text('退出'),
+            ),
+          ] else
+            TextButton.icon(
+              onPressed: onLogin,
+              style: _actionStyle,
+              icon: const Icon(Icons.person_outline, size: 18),
+              label: const Text('登录'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.index,
+    required this.onSelect,
+    required this.version,
+  });
+
+  final int index;
+  final ValueChanged<int> onSelect;
+  final String version;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 720;
+    return Container(
+      width: compact ? 62 : 88,
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6 : 10,
+        vertical: compact ? 14 : 20,
+      ),
+      decoration: const BoxDecoration(
+        color: StudioColors.surface,
+        border: Border(right: BorderSide(color: StudioColors.line)),
+      ),
+      child: Column(
+        children: [
+          _SidebarItem(
+            icon: Icons.chat_bubble_outline,
+            activeIcon: Icons.chat_bubble,
+            label: '反馈',
+            active: index == 0,
+            onTap: () => onSelect(0),
+          ),
+          const SizedBox(height: 8),
+          _SidebarItem(
+            icon: Icons.menu_book_outlined,
+            activeIcon: Icons.menu_book,
+            label: '故事',
+            active: index == 1,
+            onTap: () => onSelect(1),
+          ),
+          const SizedBox(height: 28),
+          Text(
+            '版本\nv$version',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 11,
+              height: 1.7,
+              color: Color(0xFF98A1B1),
             ),
           ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: _index == 0
-                ? FeedbackPage(api: _api, token: _token)
-                : StoryPage(api: _api, token: _token),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = active ? StudioColors.blue : const Color(0xFF667186);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: StudioColors.blueSoft.withValues(alpha: 0.5),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: 66,
+          decoration: BoxDecoration(
+            color: active ? StudioColors.blueSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(active ? activeIcon : icon, size: 20, color: fg),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: fg,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

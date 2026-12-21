@@ -49,15 +49,12 @@ class _ViolationLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '${violation.rule}：',
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          TextSpan(text: violation.reason),
-        ],
+    return Text(
+      '${violation.rule}：${violation.reason}',
+      style: const TextStyle(
+        fontSize: 14,
+        height: 1.55,
+        color: Color(0xFF202B3E),
       ),
     );
   }

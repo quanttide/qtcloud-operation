@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../models/platform_feedback.dart';
 import '../services/operation_api.dart';
+import '../theme.dart';
 import '../widgets/api_error.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/error_view.dart';
 import '../widgets/excerpt.dart';
 import '../widgets/feedback_form_dialog.dart';
+import '../widgets/studio_ui.dart';
 
-/// 反馈栏：展示 provider `/feedbacks`，支持新建、查看、编辑、删除。
+/// 反馈栏：展示 provider `/feedbacks`，支持搜索、新建、查看、编辑、删除。
 class FeedbackPage extends StatefulWidget {
   /// 构造反馈页。
   const FeedbackPage({super.key, required this.api, this.token});
@@ -24,7 +26,9 @@ class FeedbackPage extends StatefulWidget {
 }
 
 class _FeedbackPageState extends State<FeedbackPage> {
+  final TextEditingController _search = TextEditingController();
   List<PlatformFeedback>? _items;
+  String _query = '';
   String _error = '';
   bool _busy = false;
 
@@ -34,6 +38,12 @@ class _FeedbackPageState extends State<FeedbackPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -128,67 +138,157 @@ class _FeedbackPageState extends State<FeedbackPage> {
     );
   }
 
+  List<PlatformFeedback> _filtered(List<PlatformFeedback> items) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return items;
+    return items.where((item) {
+      final haystack = [
+        item.content,
+        item.id,
+        item.business ?? '',
+        item.product ?? '',
+      ].join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+  }
+
+  String _tagsOf(PlatformFeedback item) => [
+    item.business ?? '',
+    item.product ?? '',
+  ].where((s) => s.isNotEmpty).join(' · ');
+
   void _open(PlatformFeedback item) {
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('反馈'),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: SingleChildScrollView(
+      builder: (dialogContext) {
+        final tags = _tagsOf(item);
+        return StudioDetailDialog(
+          icon: Icons.chat_bubble_outline,
+          title: '反馈',
+          subtitle: tags.isEmpty ? '原话反馈' : '反馈 · $tags',
+          sections: [
+            StudioDetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const StudioSectionTitle(title: '原话'),
+                  const SizedBox(height: 16),
+                  SelectableText(
+                    item.content.trim().isEmpty ? '（暂无正文）' : item.content,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.65,
+                      color: Color(0xFF202B3E),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            StudioDetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const StudioSectionTitle(title: '记录'),
+                  const SizedBox(height: 16),
+                  StudioInfoField(
+                    label: '建档',
+                    value:
+                        '${item.feedback.createdBy}　${item.feedback.createdAt}',
+                  ),
+                  StudioInfoField(
+                    label: '更新',
+                    value:
+                        '${item.feedback.updatedBy}　${item.feedback.updatedAt}',
+                  ),
+                ],
+              ),
+            ),
+          ],
+          techMeta: '${tags.isEmpty ? '未标记业务 · 未标记产品' : tags}\nID: ${item.id}',
+          actions: [
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _edit(item);
+              },
+              icon: const Icon(Icons.edit_outlined, size: 16),
+              label: const Text('编辑'),
+            ),
+            StudioDangerButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _delete(item);
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _card(PlatformFeedback item) {
+    final excerpt = excerptOf(item.content);
+    final tags = _tagsOf(item);
+    final date = dateOf(item.feedback.createdAt);
+    return StudioHoverCard(
+      onTap: () => _open(item),
+      child: Row(
+        children: [
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
               children: [
-                SelectableText(
-                  item.content.trim().isEmpty ? '（暂无正文）' : item.content,
-                ),
-                const SizedBox(height: 16),
                 Text(
-                  'ID：${item.id}',
-                  style: Theme.of(dialogContext).textTheme.bodySmall,
-                ),
-                if ((item.business ?? '').isNotEmpty)
-                  Text(
-                    '业务：${item.business}',
-                    style: Theme.of(dialogContext).textTheme.bodySmall,
+                  excerpt.isEmpty ? '（空）' : excerpt,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: StudioColors.ink,
                   ),
-                if ((item.product ?? '').isNotEmpty)
-                  Text(
-                    '产品：${item.product}',
-                    style: Theme.of(dialogContext).textTheme.bodySmall,
-                  ),
-                Text(
-                  '建档：${item.feedback.createdBy}　${item.feedback.createdAt}',
-                  style: Theme.of(dialogContext).textTheme.bodySmall,
                 ),
-                Text(
-                  '更新：${item.feedback.updatedBy}　${item.feedback.updatedAt}',
-                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                const SizedBox(height: 11),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (date.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.description_outlined,
+                            size: 14,
+                            color: Color(0xFF8993A3),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '建档 $date',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF8993A3),
+                            ),
+                          ),
+                        ],
+                      ),
+                    Text(
+                      item.id,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 0.2,
+                        color: Color(0xFF8993A3),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _edit(item);
-            },
-            child: const Text('编辑'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _delete(item);
-            },
-            child: const Text('删除'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('关闭'),
-          ),
+          if (tags.isNotEmpty) ...[
+            const SizedBox(width: 18),
+            StudioPill(text: tags),
+          ],
         ],
       ),
     );
@@ -196,39 +296,60 @@ class _FeedbackPageState extends State<FeedbackPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('反馈', style: theme.textTheme.headlineSmall),
-                    const SizedBox(height: 4),
-                    Text(
-                      '原话一字不改，卡片展示摘要，点开看全文。',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 720;
+        final items = _items;
+        final filtered = items == null ? null : _filtered(items);
+        final countLabel = _query.trim().isEmpty
+            ? (items == null ? '' : '共 ${items.length} 条反馈')
+            : (filtered == null ? '' : '显示 ${filtered.length} 条反馈');
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1160),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? 15 : 40,
+                compact ? 25 : 34,
+                compact ? 15 : 40,
+                16,
               ),
-              FilledButton.icon(
-                onPressed: _busy ? null : _create,
-                icon: const Icon(Icons.add),
-                label: const Text('新建反馈'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StudioPageHeader(
+                    title: '反馈',
+                    description: '原话一字不改，卡片展示摘要，点开看全文。',
+                    actionLabel: '新建反馈',
+                    onAction: _busy ? null : _create,
+                  ),
+                  const SizedBox(height: 25),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: StudioSearchField(
+                            controller: _search,
+                            hint: '搜索反馈内容或关键词…',
+                            onChanged: (value) =>
+                                setState(() => _query = value),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      StudioCountLabel(text: countLabel),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(child: _buildBody(Theme.of(context))),
+                ],
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 16),
-          Expanded(child: _buildBody(theme)),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -240,33 +361,16 @@ class _FeedbackPageState extends State<FeedbackPage> {
     if (items == null) {
       return const Text('加载中…');
     }
-    if (items.isEmpty) {
-      return const Text('还没有反馈。');
+    final visible = _filtered(items);
+    if (visible.isEmpty) {
+      return StudioEmptyState(
+        message: _query.trim().isEmpty ? '还没有反馈。' : '没有找到匹配的反馈',
+      );
     }
     return ListView.separated(
-      itemCount: items.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final excerpt = excerptOf(item.content);
-        return Card(
-          margin: EdgeInsets.zero,
-          child: InkWell(
-            onTap: () => _open(item),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(excerpt.isEmpty ? '（空）' : excerpt),
-                  const SizedBox(height: 8),
-                  Text(item.id, style: theme.textTheme.bodySmall),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+      itemCount: visible.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 10),
+      itemBuilder: (context, index) => _card(visible[index]),
     );
   }
 }
