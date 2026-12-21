@@ -573,7 +573,7 @@ class FakeBackend {
     final key = body['key'];
     final title = body['title'];
     final question = body['question'];
-    const targets = ['feedback', 'story', 'relation'];
+    const targets = ['feedback', 'story', 'relation', 'map'];
     if (target is! String ||
         !targets.contains(target) ||
         !_nonEmpty(key) ||

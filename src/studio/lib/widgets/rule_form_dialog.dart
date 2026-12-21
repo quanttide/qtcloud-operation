@@ -13,7 +13,7 @@ class RuleDraft {
     required this.severity,
   });
 
-  /// 对象层：feedback／story／relation。
+  /// 对象层：feedback／story／relation／map。
   final String target;
 
   /// 规则键。
@@ -103,6 +103,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
                     DropdownMenuItem(value: 'feedback', child: Text('反馈')),
                     DropdownMenuItem(value: 'story', child: Text('故事')),
                     DropdownMenuItem(value: 'relation', child: Text('关联')),
+                    DropdownMenuItem(value: 'map', child: Text('地图')),
                   ],
                   onChanged: (value) {
                     if (value != null) setState(() => _target = value);

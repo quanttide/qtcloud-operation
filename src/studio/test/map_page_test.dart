@@ -24,7 +24,7 @@ void main() {
 
     expect(find.text('收录反馈'), findsOneWidget);
     expect(find.text('整理故事'), findsOneWidget);
-    expect(find.text('↳ 配对反馈'), findsOneWidget);
+    expect(find.text('配对反馈'), findsOneWidget);
     expect(find.text('新课衔接诊断'), findsOneWidget);
   });
 
@@ -74,10 +74,10 @@ void main() {
     expect(created['product'], 'course');
     expect(find.text('qtcloud · course'), findsOneWidget);
 
-    // 编辑位置名。
+    // 进入详情页，编辑位置名。
     await tester.tap(find.text('qtcloud · course'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('编辑'));
+    await tester.tap(find.byTooltip('地图操作'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
@@ -89,9 +89,7 @@ void main() {
     expect((edited['journeys'] as List).first['label'], '改后位置');
 
     // 删除这张地图。
-    await tester.tap(find.text('qtcloud · course'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('删除'));
+    await tester.tap(find.byTooltip('地图操作'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('删除'));
     await tester.pumpAndSettle();

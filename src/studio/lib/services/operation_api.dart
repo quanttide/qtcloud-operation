@@ -246,7 +246,7 @@ class OperationApi {
     );
   }
 
-  /// 读取质检规则；[target] 非空时按 feedback／story／relation 过滤。
+  /// 读取质检规则；[target] 非空时按 feedback／story／relation／map 过滤。
   Future<List<QualityRule>> fetchRules({String? target}) async {
     final query = (target == null || target.isEmpty)
         ? ''

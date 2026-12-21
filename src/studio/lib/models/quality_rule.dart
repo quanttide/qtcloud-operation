@@ -1,6 +1,6 @@
 /// 质检规则：provider `/rules` 的平台记录。
 ///
-/// 规则按 `target` 分三层（feedback／story／relation），是共享标准：
+/// 规则按 `target` 分四层（feedback／story／relation／map），是共享标准：
 /// 读公开，登录即可改删，不按建档人限制。
 class QualityRule {
   /// 构造质检规则。
@@ -20,7 +20,7 @@ class QualityRule {
   /// 规则 ID。
   final String id;
 
-  /// 对象层：`feedback`、`story` 或 `relation`。
+  /// 对象层：`feedback`、`story`、`relation` 或 `map`。
   final String target;
 
   /// 规则键（全局唯一）。
@@ -66,6 +66,7 @@ class QualityRule {
     'feedback' => '反馈',
     'story' => '故事',
     'relation' => '关联',
+    'map' => '地图',
     _ => target,
   };
 

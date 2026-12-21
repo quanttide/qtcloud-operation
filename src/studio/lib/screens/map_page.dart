@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:quanttide_operation/quanttide_operation.dart';
 
 import '../models/platform_story.dart';
 import '../models/platform_story_map.dart';
 import '../services/operation_api.dart';
 import '../theme.dart';
 import '../widgets/api_error.dart';
-import '../widgets/confirm_dialog.dart';
 import '../widgets/error_view.dart';
 import '../widgets/excerpt.dart';
 import '../widgets/map_form_dialog.dart';
 import '../widgets/studio_ui.dart';
+import 'map_detail_page.dart';
 
 /// 地图栏：展示 provider `/maps`，按用户旅程与优先级排布已建档故事。
 class MapPage extends StatefulWidget {
@@ -119,40 +118,6 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
-  Future<void> _edit(PlatformStoryMap item) async {
-    final draft = await showDialog<MapDraft>(
-      context: context,
-      builder: (context) =>
-          MapFormDialog(initial: item, stories: _storiesById.values.toList()),
-    );
-    if (draft == null || !mounted) return;
-    await _mutate(
-      () => widget.api.updateMap(
-        item.id,
-        journeys: draft.journeys,
-        placements: draft.placements,
-        business: draft.business,
-        product: draft.product,
-        token: widget.token,
-      ),
-      '已更新地图',
-    );
-  }
-
-  Future<void> _delete(PlatformStoryMap item) async {
-    final ok = await confirmAction(
-      context,
-      title: '删除地图',
-      message: '删除后不可恢复；故事本身不会删除。确认删除这张地图？',
-      confirmLabel: '删除',
-    );
-    if (!ok || !mounted) return;
-    await _mutate(
-      () => widget.api.deleteMap(item.id, token: widget.token),
-      '已删除地图',
-    );
-  }
-
   List<PlatformStoryMap> _filtered(List<PlatformStoryMap> items) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return items;
@@ -166,205 +131,18 @@ class _MapPageState extends State<MapPage> {
     }).toList();
   }
 
-  String _criterionText(Criterion criterion) {
-    final when = criterion.when;
-    final whenPart = when == null || when.isEmpty ? '' : '当 $when，';
-    return '给定 ${criterion.given}，$whenPart则应 ${criterion.then}';
-  }
-
-  void _openStory(PlatformStory story) {
-    final tags = [
-      story.business ?? '',
-      story.product ?? '',
-    ].where((s) => s.isNotEmpty).join(' · ');
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => StudioDetailDialog(
-        icon: Icons.menu_book_outlined,
-        title: story.label,
-        subtitle: tags.isEmpty ? '用户故事' : '用户故事 · $tags',
-        sections: [
-          StudioDetailSection(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const StudioSectionTitle(title: '故事描述'),
-                const SizedBox(height: 16),
-                StudioInfoField(label: '谁', value: story.body.who),
-                StudioInfoField(label: '做什么', value: story.body.what),
-                StudioInfoField(label: '为什么', value: story.body.why),
-              ],
-            ),
-          ),
-          StudioDetailSection(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                StudioSectionTitle(
-                  title: '验收标准',
-                  badge: '${story.criteria.length} 条',
-                ),
-                const SizedBox(height: 16),
-                for (var i = 0; i < story.criteria.length; i++)
-                  StudioCriterionTile(
-                    index: i + 1,
-                    text: _criterionText(story.criteria[i]),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        techMeta: '${tags.isEmpty ? '未标记业务 · 未标记产品' : tags}\nID: ${story.id}',
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _boardStoryCard(String storyId) {
-    final story = _storiesById[storyId];
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: StudioColors.surface,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: StudioColors.line),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(9),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: story == null ? null : () => _openStory(story),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Text(
-              story?.label ?? '（故事不存在）',
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                fontWeight: FontWeight.w600,
-                color: story == null ? StudioColors.subtle : StudioColors.ink,
-              ),
-            ),
-          ),
+  Future<void> _open(PlatformStoryMap item) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => MapDetailPage(
+          api: widget.api,
+          token: widget.token,
+          map: item,
+          stories: _storiesById.values.toList(),
         ),
       ),
     );
-  }
-
-  Widget _board(PlatformStoryMap item) {
-    final journeys = item.journeys;
-    if (journeys.isEmpty) {
-      return const Text(
-        '这张地图还没有旅程位置。',
-        style: TextStyle(fontSize: 13, color: StudioColors.muted),
-      );
-    }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final journey in journeys)
-            Container(
-              width: 220,
-              margin: const EdgeInsets.only(right: 10),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: StudioColors.feedbackBg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: StudioColors.feedbackLine),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    journey.parent == null
-                        ? journey.label
-                        : '↳ ${journey.label}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      fontWeight: journey.parent == null
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: journey.parent == null
-                          ? StudioColors.ink
-                          : StudioColors.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ..._placementsIn(
-                    item,
-                    journey.id,
-                  ).map((storyId) => _boardStoryCard(storyId)),
-                  if (_placementsIn(item, journey.id).isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Text(
-                        '暂无故事',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: StudioColors.subtle,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  List<String> _placementsIn(PlatformStoryMap item, String journeyId) {
-    return [
-      for (final placement in item.placements)
-        if (placement.journeyId == journeyId) placement.storyId,
-    ];
-  }
-
-  void _open(PlatformStoryMap item) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        final date = dateOf(item.updatedAt);
-        return StudioDetailDialog(
-          icon: Icons.map_outlined,
-          title: item.scope.isEmpty ? '用户故事地图' : item.scope,
-          status: '${item.placements.length} 条故事',
-          statusTone: StudioPillTone.blue,
-          subtitle:
-              '${item.journeys.length} 段旅程'
-              '${date.isEmpty ? '' : ' · 更新 $date'}',
-          sections: [StudioDetailSection(child: _board(item))],
-          techMeta:
-              '${item.scope.isEmpty ? '未标记业务 · 未标记产品' : item.scope}\n'
-              'ID: ${item.id}',
-          actions: [
-            OutlinedButton.icon(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                _edit(item);
-              },
-              icon: const Icon(Icons.edit_outlined, size: 16),
-              label: const Text('编辑'),
-            ),
-            StudioDangerButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                _delete(item);
-              },
-            ),
-          ],
-        );
-      },
-    );
+    if (mounted) await _load();
   }
 
   Widget _card(PlatformStoryMap item) {

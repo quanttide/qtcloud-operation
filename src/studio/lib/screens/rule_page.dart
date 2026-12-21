@@ -320,7 +320,7 @@ class _RulePageState extends State<RulePage> {
                   children: [
                     StudioPageHeader(
                       title: '质检规则',
-                      description: '写入反馈、故事或关联前按这里的规则质检，未通过会列出违规规则与理由。',
+                      description: '写入反馈、故事、关联或地图前按这里的规则质检，未通过会列出违规规则与理由。',
                       actionLabel: '新建规则',
                       onAction: _busy ? null : _create,
                     ),
@@ -336,6 +336,7 @@ class _RulePageState extends State<RulePage> {
                               _targetChip('feedback', '反馈'),
                               _targetChip('story', '故事'),
                               _targetChip('relation', '关联'),
+                              _targetChip('map', '地图'),
                             ],
                           ),
                         ),
