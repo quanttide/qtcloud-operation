@@ -41,10 +41,15 @@ class _StoryPageState extends State<StoryPage> {
   Map<String, PlatformFeedback> _feedbacksById = const {};
   List<FeedbackToStory> _relations = const [];
   String _query = '';
+  String _business = '';
+  String _product = '';
   String _error = '';
   bool _busy = false;
 
   bool get _loggedIn => (widget.token ?? '').isNotEmpty;
+
+  bool get _hasFilters =>
+      _query.trim().isNotEmpty || _business.isNotEmpty || _product.isNotEmpty;
 
   @override
   void initState() {
@@ -77,6 +82,13 @@ class _StoryPageState extends State<StoryPage> {
         _feedbacksById = {for (final f in feedbacks) f.id: f};
         _stories = stories;
         _relations = relations;
+        if (_business.isNotEmpty &&
+            !_businessesOf(stories).contains(_business)) {
+          _business = '';
+        }
+        if (_product.isNotEmpty && !_productsOf(stories).contains(_product)) {
+          _product = '';
+        }
       });
     } catch (err) {
       if (!mounted) return;
@@ -245,8 +257,14 @@ class _StoryPageState extends State<StoryPage> {
 
   List<PlatformStory> _filtered(List<PlatformStory> items) {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return items;
     return items.where((item) {
+      if (_business.isNotEmpty && (item.business ?? '') != _business) {
+        return false;
+      }
+      if (_product.isNotEmpty && (item.product ?? '') != _product) {
+        return false;
+      }
+      if (q.isEmpty) return true;
       final haystack = [
         item.label,
         item.name,
@@ -254,10 +272,43 @@ class _StoryPageState extends State<StoryPage> {
         item.body.what,
         item.body.why,
         item.id,
+        item.business ?? '',
+        item.product ?? '',
         for (final c in item.criteria) '${c.given} ${c.when ?? ''} ${c.then}',
       ].join(' ').toLowerCase();
       return haystack.contains(q);
     }).toList();
+  }
+
+  List<String> _businessesOf(List<PlatformStory> items) =>
+      _valuesOf(items.map((item) => item.business));
+
+  List<String> _productsOf(List<PlatformStory> items) {
+    final scoped = _business.isEmpty
+        ? items
+        : items.where((item) => (item.business ?? '') == _business);
+    return _valuesOf(scoped.map((item) => item.product));
+  }
+
+  List<String> _valuesOf(Iterable<String?> values) {
+    final set = <String>{
+      for (final value in values)
+        if (value != null && value.isNotEmpty) value,
+    };
+    final list = set.toList()..sort();
+    return list;
+  }
+
+  void _selectBusiness(String value) {
+    setState(() {
+      _business = value;
+      final stories = _stories;
+      if (stories != null &&
+          _product.isNotEmpty &&
+          !_productsOf(stories).contains(_product)) {
+        _product = '';
+      }
+    });
   }
 
   void _openFeedback(PlatformFeedback feedback) {
@@ -583,9 +634,11 @@ class _StoryPageState extends State<StoryPage> {
         final compact = constraints.maxWidth < 720;
         final stories = _stories;
         final filtered = stories == null ? null : _filtered(stories);
-        final countLabel = _query.trim().isEmpty
-            ? (stories == null ? '' : '共 ${stories.length} 条故事')
-            : (filtered == null ? '' : '显示 ${filtered.length} 条故事');
+        final countLabel = stories == null
+            ? ''
+            : _hasFilters
+            ? '显示 ${filtered!.length} 条故事'
+            : '共 ${stories.length} 条故事';
         return Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -607,23 +660,7 @@ class _StoryPageState extends State<StoryPage> {
                     onAction: _busy ? null : _create,
                   ),
                   const SizedBox(height: 25),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: StudioSearchField(
-                            controller: _search,
-                            hint: '搜索故事标题或关键词…',
-                            onChanged: (value) =>
-                                setState(() => _query = value),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      StudioCountLabel(text: countLabel),
-                    ],
-                  ),
+                  _toolbar(compact, stories, countLabel),
                   const SizedBox(height: 14),
                   Expanded(child: _buildBody()),
                 ],
@@ -632,6 +669,66 @@ class _StoryPageState extends State<StoryPage> {
           ),
         );
       },
+    );
+  }
+
+  Widget _toolbar(
+    bool compact,
+    List<PlatformStory>? stories,
+    String countLabel,
+  ) {
+    final businesses = stories == null
+        ? const <String>[]
+        : _businessesOf(stories);
+    final products = stories == null ? const <String>[] : _productsOf(stories);
+    final businessSelect = StudioFilterSelect(
+      label: '业务',
+      value: _business,
+      options: businesses,
+      onChanged: _selectBusiness,
+    );
+    final productSelect = StudioFilterSelect(
+      label: '产品',
+      value: _product,
+      options: products,
+      onChanged: (value) => setState(() => _product = value),
+    );
+    final search = StudioSearchField(
+      controller: _search,
+      hint: '搜索故事标题或关键词…',
+      onChanged: (value) => setState(() => _query = value),
+    );
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          search,
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              businessSelect,
+              productSelect,
+              StudioCountLabel(text: countLabel),
+            ],
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Flexible(
+          child: Align(alignment: Alignment.centerLeft, child: search),
+        ),
+        const SizedBox(width: 10),
+        businessSelect,
+        const SizedBox(width: 8),
+        productSelect,
+        const Spacer(),
+        StudioCountLabel(text: countLabel),
+      ],
     );
   }
 
@@ -645,13 +742,10 @@ class _StoryPageState extends State<StoryPage> {
     }
     final visible = _filtered(stories);
     if (visible.isEmpty) {
-      return StudioEmptyState(
-        message: _query.trim().isEmpty ? '还没有故事。' : '没有找到匹配的故事',
-      );
+      return StudioEmptyState(message: _hasFilters ? '没有找到匹配的故事' : '还没有故事。');
     }
-    return ListView.separated(
+    return StudioCardGrid(
       itemCount: visible.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 10),
       itemBuilder: (context, index) => _card(visible[index]),
     );
   }

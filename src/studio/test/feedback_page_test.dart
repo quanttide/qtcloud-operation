@@ -53,6 +53,48 @@ void main() {
     expect(find.text('改后的原话'), findsNothing);
   });
 
+  testWidgets('按业务与产品过滤反馈', (tester) async {
+    final backend = FakeBackend(
+      feedbacks: [
+        feedbackJson,
+        {
+          ...feedbackJson,
+          'id': 'f-002',
+          'content': '另一条课程反馈',
+          'business': 'qtcourse',
+          'product': 'course',
+        },
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FeedbackPage(api: backend.api(), token: testToken),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('在没有这个平台之前'), findsOneWidget);
+    expect(find.textContaining('另一条课程反馈'), findsOneWidget);
+
+    await tester.tap(find.text('业务：全部'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('qtcourse').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('在没有这个平台之前'), findsNothing);
+    expect(find.textContaining('另一条课程反馈'), findsOneWidget);
+    expect(find.text('显示 1 条反馈'), findsOneWidget);
+
+    await tester.tap(find.text('产品：全部'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('course').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('另一条课程反馈'), findsOneWidget);
+  });
+
   testWidgets('未登录时写入提示先登录', (tester) async {
     final backend = FakeBackend();
     await tester.pumpWidget(

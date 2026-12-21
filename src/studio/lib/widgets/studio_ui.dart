@@ -652,3 +652,139 @@ class StudioDetailDialog extends StatelessWidget {
     );
   }
 }
+
+/// 分类过滤器：白底下拉，显示「业务：全部」或「业务：qtcloud」等。
+class StudioFilterSelect extends StatelessWidget {
+  /// 构造过滤器。
+  const StudioFilterSelect({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  /// 分类名，如「业务」「产品」。
+  final String label;
+
+  /// 当前选中的值；空串表示全部。
+  final String value;
+
+  /// 可选值。
+  final List<String> options;
+
+  /// 选择变化回调；选「全部」时回传空串。
+  final ValueChanged<String> onChanged;
+
+  static const String _all = '__all__';
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = value.isNotEmpty && options.contains(value) ? value : _all;
+    return Container(
+      height: 42,
+      constraints: const BoxConstraints(minWidth: 118),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: StudioColors.line),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: selected,
+          isDense: true,
+          borderRadius: BorderRadius.circular(10),
+          dropdownColor: Colors.white,
+          icon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            size: 18,
+            color: Color(0xFF8B95A5),
+          ),
+          style: const TextStyle(fontSize: 13, color: StudioColors.ink),
+          selectedItemBuilder: (context) => [
+            _labelText('全部'),
+            for (final option in options) _labelText(option),
+          ],
+          items: [
+            DropdownMenuItem(value: _all, child: Text('全部$label')),
+            for (final option in options)
+              DropdownMenuItem(value: option, child: Text(option)),
+          ],
+          onChanged: (next) => onChanged(next == _all ? '' : (next ?? '')),
+        ),
+      ),
+    );
+  }
+
+  Widget _labelText(String text) {
+    return Text(
+      '$label：$text',
+      style: const TextStyle(fontSize: 13, color: StudioColors.ink),
+    );
+  }
+}
+
+/// 卡片列表：窄屏单列，宽屏（≥ 800）两列。
+class StudioCardGrid extends StatelessWidget {
+  /// 构造卡片列表。
+  const StudioCardGrid({
+    super.key,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
+
+  /// 卡片数量。
+  final int itemCount;
+
+  /// 卡片构造器。
+  final Widget Function(BuildContext context, int index) itemBuilder;
+
+  /// 两列布局的宽度阈值。
+  static const double twoColumnMinWidth = 800;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < twoColumnMinWidth) {
+          return ListView.separated(
+            itemCount: itemCount,
+            separatorBuilder: (context, index) => const SizedBox(height: 10),
+            itemBuilder: itemBuilder,
+          );
+        }
+        const gap = 12.0;
+        final left = <Widget>[];
+        final right = <Widget>[];
+        for (var index = 0; index < itemCount; index++) {
+          final card = Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: itemBuilder(context, index),
+          );
+          (index.isEven ? left : right).add(card);
+        }
+        return SingleChildScrollView(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: left,
+                ),
+              ),
+              const SizedBox(width: gap),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: right,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

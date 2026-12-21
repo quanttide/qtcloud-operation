@@ -29,10 +29,15 @@ class _FeedbackPageState extends State<FeedbackPage> {
   final TextEditingController _search = TextEditingController();
   List<PlatformFeedback>? _items;
   String _query = '';
+  String _business = '';
+  String _product = '';
   String _error = '';
   bool _busy = false;
 
   bool get _loggedIn => (widget.token ?? '').isNotEmpty;
+
+  bool get _hasFilters =>
+      _query.trim().isNotEmpty || _business.isNotEmpty || _product.isNotEmpty;
 
   @override
   void initState() {
@@ -54,7 +59,15 @@ class _FeedbackPageState extends State<FeedbackPage> {
     try {
       final items = await widget.api.fetchFeedbacks();
       if (!mounted) return;
-      setState(() => _items = items);
+      setState(() {
+        _items = items;
+        if (_business.isNotEmpty && !_businessesOf(items).contains(_business)) {
+          _business = '';
+        }
+        if (_product.isNotEmpty && !_productsOf(items).contains(_product)) {
+          _product = '';
+        }
+      });
     } catch (err) {
       if (!mounted) return;
       setState(() => _error = '$err');
@@ -140,8 +153,14 @@ class _FeedbackPageState extends State<FeedbackPage> {
 
   List<PlatformFeedback> _filtered(List<PlatformFeedback> items) {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return items;
     return items.where((item) {
+      if (_business.isNotEmpty && (item.business ?? '') != _business) {
+        return false;
+      }
+      if (_product.isNotEmpty && (item.product ?? '') != _product) {
+        return false;
+      }
+      if (q.isEmpty) return true;
       final haystack = [
         item.content,
         item.id,
@@ -150,6 +169,37 @@ class _FeedbackPageState extends State<FeedbackPage> {
       ].join(' ').toLowerCase();
       return haystack.contains(q);
     }).toList();
+  }
+
+  List<String> _businessesOf(List<PlatformFeedback> items) =>
+      _valuesOf(items.map((item) => item.business));
+
+  List<String> _productsOf(List<PlatformFeedback> items) {
+    final scoped = _business.isEmpty
+        ? items
+        : items.where((item) => (item.business ?? '') == _business);
+    return _valuesOf(scoped.map((item) => item.product));
+  }
+
+  List<String> _valuesOf(Iterable<String?> values) {
+    final set = <String>{
+      for (final value in values)
+        if (value != null && value.isNotEmpty) value,
+    };
+    final list = set.toList()..sort();
+    return list;
+  }
+
+  void _selectBusiness(String value) {
+    setState(() {
+      _business = value;
+      final items = _items;
+      if (items != null &&
+          _product.isNotEmpty &&
+          !_productsOf(items).contains(_product)) {
+        _product = '';
+      }
+    });
   }
 
   String _tagsOf(PlatformFeedback item) => [
@@ -301,9 +351,11 @@ class _FeedbackPageState extends State<FeedbackPage> {
         final compact = constraints.maxWidth < 720;
         final items = _items;
         final filtered = items == null ? null : _filtered(items);
-        final countLabel = _query.trim().isEmpty
-            ? (items == null ? '' : '共 ${items.length} 条反馈')
-            : (filtered == null ? '' : '显示 ${filtered.length} 条反馈');
+        final countLabel = items == null
+            ? ''
+            : _hasFilters
+            ? '显示 ${filtered!.length} 条反馈'
+            : '共 ${items.length} 条反馈';
         return Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -325,25 +377,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
                     onAction: _busy ? null : _create,
                   ),
                   const SizedBox(height: 25),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: StudioSearchField(
-                            controller: _search,
-                            hint: '搜索反馈内容或关键词…',
-                            onChanged: (value) =>
-                                setState(() => _query = value),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      StudioCountLabel(text: countLabel),
-                    ],
-                  ),
+                  _toolbar(compact, items, countLabel),
                   const SizedBox(height: 14),
-                  Expanded(child: _buildBody(Theme.of(context))),
+                  Expanded(child: _buildBody()),
                 ],
               ),
             ),
@@ -353,7 +389,65 @@ class _FeedbackPageState extends State<FeedbackPage> {
     );
   }
 
-  Widget _buildBody(ThemeData theme) {
+  Widget _toolbar(
+    bool compact,
+    List<PlatformFeedback>? items,
+    String countLabel,
+  ) {
+    final businesses = items == null ? const <String>[] : _businessesOf(items);
+    final products = items == null ? const <String>[] : _productsOf(items);
+    final businessSelect = StudioFilterSelect(
+      label: '业务',
+      value: _business,
+      options: businesses,
+      onChanged: _selectBusiness,
+    );
+    final productSelect = StudioFilterSelect(
+      label: '产品',
+      value: _product,
+      options: products,
+      onChanged: (value) => setState(() => _product = value),
+    );
+    final search = StudioSearchField(
+      controller: _search,
+      hint: '搜索反馈内容或关键词…',
+      onChanged: (value) => setState(() => _query = value),
+    );
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          search,
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              businessSelect,
+              productSelect,
+              StudioCountLabel(text: countLabel),
+            ],
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Flexible(
+          child: Align(alignment: Alignment.centerLeft, child: search),
+        ),
+        const SizedBox(width: 10),
+        businessSelect,
+        const SizedBox(width: 8),
+        productSelect,
+        const Spacer(),
+        StudioCountLabel(text: countLabel),
+      ],
+    );
+  }
+
+  Widget _buildBody() {
     if (_error.isNotEmpty) {
       return ErrorView(message: _error, onRetry: _load);
     }
@@ -363,13 +457,10 @@ class _FeedbackPageState extends State<FeedbackPage> {
     }
     final visible = _filtered(items);
     if (visible.isEmpty) {
-      return StudioEmptyState(
-        message: _query.trim().isEmpty ? '还没有反馈。' : '没有找到匹配的反馈',
-      );
+      return StudioEmptyState(message: _hasFilters ? '没有找到匹配的反馈' : '还没有反馈。');
     }
-    return ListView.separated(
+    return StudioCardGrid(
       itemCount: visible.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 10),
       itemBuilder: (context, index) => _card(visible[index]),
     );
   }

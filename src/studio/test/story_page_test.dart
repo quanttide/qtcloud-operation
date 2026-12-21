@@ -50,6 +50,49 @@ void main() {
     );
   });
 
+  testWidgets('按业务与产品过滤故事', (tester) async {
+    final backend = FakeBackend(
+      stories: [
+        storyJson,
+        {
+          ...storyJson,
+          'id': 's-002',
+          'name': 'another-story',
+          'label': '另一故事',
+          'business': 'qtcourse',
+          'product': 'course',
+        },
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StoryPage(api: backend.api(), token: testToken),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('新课衔接诊断'), findsOneWidget);
+    expect(find.text('另一故事'), findsOneWidget);
+
+    await tester.tap(find.text('业务：全部'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('qtcourse').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('新课衔接诊断'), findsNothing);
+    expect(find.text('另一故事'), findsOneWidget);
+    expect(find.text('显示 1 条故事'), findsOneWidget);
+
+    await tester.tap(find.text('产品：全部'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('course').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('另一故事'), findsOneWidget);
+  });
+
   testWidgets('编辑与删除故事，并能断开关联', (tester) async {
     final backend = FakeBackend();
     await tester.pumpWidget(
