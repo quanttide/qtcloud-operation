@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.1.0-rc.2] - 2026-12-21
+
+### 变更
+
+- 版本号推进到 `0.1.0-rc.2`，用于验证 CI 动作升级（`setup-go` v7、docker 三件套 v4/v7、`setup-terraform` v4）；接口、数据与 `0.1.0-rc.1` 完全一致。
+- 部署流水线新增 GitHub Release 环节：`provider/*` tag 自动按惯例建 Release（标题取 tag 名、正文取本文件对应段、预发布标 Pre-release），与 `cli/*` 对齐。
+
 ## [0.1.0-rc.1] - 2026-12-21
 
 候选发布：`/feedbacks`、`/stories`、`/relations` 三条路径的字段与语义冻结。

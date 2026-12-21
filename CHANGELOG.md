@@ -6,6 +6,8 @@
 
 ### Added
 
+- provider `0.1.0-rc.2`：接口与 rc.1 一致，用于验证 CI 动作升级；`deploy-provider.yml` 补 GitHub Release 环节（`provider/*` tag 自动建 Release，与 `cli/*` 同款）
+
 - cli `0.1.0-rc.3`：命令与 rc.2 一致，用于验证 `actions/checkout` 升到 v5（Node 24）后的流水线运行
 
 - cli `0.1.0-rc.2`：命令与 rc.1 一致，用于验证 `release-cli` 流水线端到端（tag → 测试 → 版本核对 → 自动建 Release）
