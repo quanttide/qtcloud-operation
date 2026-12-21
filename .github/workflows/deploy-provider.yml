@@ -41,6 +41,8 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: src/provider/go.mod
+          # 默认缓存去仓库根找 go.mod/go.sum，我们的模块在 src/provider，不指定就恢复失败
+          cache-dependency-path: src/provider/go.sum
 
       - name: Vet
         working-directory: src/provider
