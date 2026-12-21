@@ -124,4 +124,26 @@ void main() {
     expect(find.textContaining('已经有地图'), findsOneWidget);
     expect(backend.maps, hasLength(1));
   });
+
+  testWidgets('地图必须填业务与产品', (tester) async {
+    final backend = FakeBackend();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapPage(api: backend.api(), token: testToken),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, '新建地图'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '范围必填');
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('业务标记不能为空'), findsOneWidget);
+    expect(find.text('产品标记不能为空'), findsOneWidget);
+    expect(backend.maps, hasLength(1));
+  });
 }
