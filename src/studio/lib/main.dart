@@ -1,8 +1,9 @@
-// 运营工作台：反馈、故事两条导航栏，每条一组卡片；写入需登录。
+// 运营工作台：反馈、故事、地图三条导航栏，每条一组卡片；写入需登录。
 import 'package:flutter/material.dart';
 import 'package:quanttide_operation/quanttide_operation.dart' as operation;
 
 import 'screens/feedback_page.dart';
+import 'screens/map_page.dart';
 import 'screens/rule_page.dart';
 import 'screens/story_page.dart';
 import 'services/auth_api.dart';
@@ -128,9 +129,11 @@ class _HomePageState extends State<HomePage> {
                     version: operation.version,
                   ),
                   Expanded(
-                    child: _index == 0
-                        ? FeedbackPage(api: _api, token: _token)
-                        : StoryPage(api: _api, token: _token),
+                    child: switch (_index) {
+                      0 => FeedbackPage(api: _api, token: _token),
+                      1 => StoryPage(api: _api, token: _token),
+                      _ => MapPage(api: _api, token: _token),
+                    },
                   ),
                 ],
               ),
@@ -286,6 +289,14 @@ class _Sidebar extends StatelessWidget {
             label: '故事',
             active: index == 1,
             onTap: () => onSelect(1),
+          ),
+          const SizedBox(height: 8),
+          _SidebarItem(
+            icon: Icons.map_outlined,
+            activeIcon: Icons.map,
+            label: '地图',
+            active: index == 2,
+            onTap: () => onSelect(2),
           ),
           const SizedBox(height: 28),
           Text(

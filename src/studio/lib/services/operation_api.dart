@@ -5,6 +5,7 @@ import 'package:quanttide_operation/quanttide_operation.dart';
 
 import '../models/platform_feedback.dart';
 import '../models/platform_story.dart';
+import '../models/platform_story_map.dart';
 import '../models/quality_rule.dart';
 
 /// 运营云 provider 网关默认基址，与 lite、cli 同源。
@@ -54,6 +55,64 @@ class OperationApi {
     return rows
         .map((e) => FeedbackToStory.fromJson(e as Map<String, dynamic>))
         .toList();
+  }
+
+  /// 读取全部用户故事地图。
+  Future<List<PlatformStoryMap>> fetchMaps() async {
+    final rows = await _getList('/maps');
+    return rows
+        .map((e) => PlatformStoryMap.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// 新建用户故事地图。
+  Future<PlatformStoryMap> createMap({
+    required List<Journey> journeys,
+    required List<Placement> placements,
+    String? business,
+    String? product,
+    String? token,
+  }) async {
+    final json = await _sendJson(
+      'POST',
+      '/maps',
+      body: _mapBody(
+        journeys: journeys,
+        placements: placements,
+        business: business,
+        product: product,
+      ),
+      token: token,
+    );
+    return PlatformStoryMap.fromJson(json);
+  }
+
+  /// 更新用户故事地图（整份替换旅程骨架与落点）。
+  Future<PlatformStoryMap> updateMap(
+    String id, {
+    required List<Journey> journeys,
+    required List<Placement> placements,
+    String? business,
+    String? product,
+    String? token,
+  }) async {
+    final json = await _sendJson(
+      'PUT',
+      '/maps/${Uri.encodeComponent(id)}',
+      body: _mapBody(
+        journeys: journeys,
+        placements: placements,
+        business: business,
+        product: product,
+      ),
+      token: token,
+    );
+    return PlatformStoryMap.fromJson(json);
+  }
+
+  /// 删除用户故事地图。
+  Future<void> deleteMap(String id, {String? token}) async {
+    await _send('DELETE', '/maps/${Uri.encodeComponent(id)}', token: token);
   }
 
   /// 新建反馈。
@@ -269,6 +328,21 @@ class OperationApi {
     return body;
   }
 
+  Map<String, dynamic> _mapBody({
+    required List<Journey> journeys,
+    required List<Placement> placements,
+    String? business,
+    String? product,
+  }) {
+    final body = <String, dynamic>{
+      'journeys': journeys.map((j) => j.toJson()).toList(),
+      'placements': placements.map((p) => p.toJson()).toList(),
+    };
+    if (business != null && business.isNotEmpty) body['business'] = business;
+    if (product != null && product.isNotEmpty) body['product'] = product;
+    return body;
+  }
+
   Map<String, dynamic> _storyBody({
     required String name,
     required String label,
@@ -390,6 +464,7 @@ class OperationApi {
     };
     final reason = switch (code) {
       'quality_rejected' when detail.isNotEmpty => '$mapped：$detail',
+      'invalid_request' when detail.isNotEmpty => '$mapped：$detail',
       _ => mapped ?? detail,
     };
     final suffix = code == null || reason.contains(code) ? '' : '（$code）';

@@ -34,6 +34,37 @@ const Map<String, dynamic> storyJson = {
   'product': 'operation',
 };
 
+/// 测试用用户故事地图 JSON，形状对齐 provider `GET /maps`。
+const Map<String, dynamic> mapJson = {
+  'id': '8a4c2e6f-1b3d-4a5c-9e7f-2d4b6c8e0a1f',
+  'journeys': [
+    {
+      'id': 'b3c1d2e4-5f6a-4b7c-8d9e-0f1a2b3c4d5e',
+      'label': '收录反馈',
+      'parent': null,
+    },
+    {
+      'id': 'c4d2e3f5-6a7b-4c8d-9e0f-1a2b3c4d5e6f',
+      'label': '整理故事',
+      'parent': null,
+    },
+    {
+      'id': 'd5e3f4a6-7b8c-4d9e-8f0a-2b3c4d5e6f70',
+      'label': '配对反馈',
+      'parent': 'c4d2e3f5-6a7b-4c8d-9e0f-1a2b3c4d5e6f',
+    },
+  ],
+  'placements': [
+    {'story_id': 's-001', 'journey_id': 'b3c1d2e4-5f6a-4b7c-8d9e-0f1a2b3c4d5e'},
+  ],
+  'created_by': 'u-1',
+  'updated_by': 'u-1',
+  'created_at': '2026-12-21T10:00:00+08:00',
+  'updated_at': '2026-12-21T10:00:00+08:00',
+  'business': 'qtcloud',
+  'product': 'operation',
+};
+
 /// 测试用关联 JSON，形状对齐 provider `GET /relations`。
 const Map<String, dynamic> relationJson = {
   'id': 'r-001',
@@ -92,6 +123,7 @@ class FakeBackend {
     List<Map<String, dynamic>>? feedbacks,
     List<Map<String, dynamic>>? stories,
     List<Map<String, dynamic>>? relations,
+    List<Map<String, dynamic>>? maps,
     List<Map<String, dynamic>>? rules,
     this.qualityViolations = const [],
   }) : feedbacks = [
@@ -106,6 +138,10 @@ class FakeBackend {
          for (final item in relations ?? const [relationJson])
            Map<String, dynamic>.of(item),
        ],
+       maps = [
+         for (final item in maps ?? const [mapJson])
+           Map<String, dynamic>.of(item),
+       ],
        rules = [
          for (final item in rules ?? const [ruleJson, storyRuleJson])
            Map<String, dynamic>.of(item),
@@ -117,6 +153,7 @@ class FakeBackend {
   final List<Map<String, dynamic>> feedbacks;
   final List<Map<String, dynamic>> stories;
   final List<Map<String, dynamic>> relations;
+  final List<Map<String, dynamic>> maps;
   final List<Map<String, dynamic>> rules;
 
   /// 非空时，反馈、故事、关联的写入一律返回 `422 quality_rejected`。
@@ -161,6 +198,7 @@ class FakeBackend {
     if (resource == 'feedbacks') return _feedbacks(method, id, body);
     if (resource == 'stories') return _stories(method, id, body);
     if (resource == 'relations') return _relations(method, id, body);
+    if (resource == 'maps') return _maps(method, id, body);
     if (resource == 'rules') {
       return _rules(method, id, body, request.url.queryParameters['target']);
     }
@@ -391,6 +429,95 @@ class FakeBackend {
     return _error(405, 'method_not_allowed');
   }
 
+  http.Response _maps(String method, String? id, Map<String, dynamic> body) {
+    if (method == 'GET') {
+      if (id == null) return _json(maps);
+      final item = _find(maps, id);
+      return item == null ? _error(404, 'not_found') : _json(item);
+    }
+    if (method == 'POST') {
+      final content = _parseMap(body);
+      if (content == null) return _error(400, 'invalid_request');
+      final record = <String, dynamic>{
+        'id': 'map-${++_seq}',
+        ...content,
+        'created_by': _user,
+        'updated_by': _user,
+        'created_at': _stamp,
+        'updated_at': _stamp,
+        if (_nonEmpty(body['business'])) 'business': body['business'],
+        if (_nonEmpty(body['product'])) 'product': body['product'],
+      };
+      maps.add(record);
+      return _json(record, 201);
+    }
+    final index = maps.indexWhere((row) => row['id'] == id);
+    if (index < 0) return _error(404, 'not_found');
+    final record = maps[index];
+    if (record['created_by'] != _user) return _error(403, 'not_author');
+    if (method == 'PUT') {
+      final content = _parseMap(body);
+      if (content == null) return _error(400, 'invalid_request');
+      record['journeys'] = content['journeys'];
+      record['placements'] = content['placements'];
+      if (_nonEmpty(body['business'])) {
+        record['business'] = body['business'];
+      } else {
+        record.remove('business');
+      }
+      if (_nonEmpty(body['product'])) {
+        record['product'] = body['product'];
+      } else {
+        record.remove('product');
+      }
+      record['updated_by'] = _user;
+      record['updated_at'] = _stamp;
+      return _json(record);
+    }
+    if (method == 'DELETE') {
+      maps.removeAt(index);
+      return http.Response('', 204);
+    }
+    return _error(405, 'method_not_allowed');
+  }
+
+  Map<String, dynamic>? _parseMap(Map<String, dynamic> body) {
+    final rawJourneys = body['journeys'];
+    final rawPlacements = body['placements'];
+    if (rawJourneys is! List || rawPlacements is! List) return null;
+    final journeys = <Map<String, dynamic>>[];
+    for (final raw in rawJourneys) {
+      if (raw is! Map || !_nonEmpty(raw['id']) || !_nonEmpty(raw['label'])) {
+        return null;
+      }
+      journeys.add({
+        'id': raw['id'],
+        'label': raw['label'],
+        'parent': raw['parent'],
+      });
+    }
+    final journeyIds = <String>{
+      for (final row in journeys) row['id'] as String,
+    };
+    final placements = <Map<String, dynamic>>[];
+    for (final raw in rawPlacements) {
+      if (raw is! Map ||
+          !_nonEmpty(raw['story_id']) ||
+          !_nonEmpty(raw['journey_id'])) {
+        return null;
+      }
+      if (_find(stories, raw['story_id'] as String) == null ||
+          !journeyIds.contains(raw['journey_id'])) {
+        return null;
+      }
+      placements.add({
+        'story_id': raw['story_id'],
+        'journey_id': raw['journey_id'],
+      });
+    }
+    return {'journeys': journeys, 'placements': placements};
+  }
+
   http.Response _rules(
     String method,
     String? id,
@@ -478,12 +605,14 @@ OperationApi fakeApi({
   List<Map<String, dynamic>> feedbacks = const [feedbackJson],
   List<Map<String, dynamic>> stories = const [storyJson],
   List<Map<String, dynamic>> relations = const [relationJson],
+  List<Map<String, dynamic>> maps = const [mapJson],
   List<Map<String, dynamic>> rules = const [ruleJson, storyRuleJson],
 }) {
   return FakeBackend(
     feedbacks: feedbacks,
     stories: stories,
     relations: relations,
+    maps: maps,
     rules: rules,
   ).api();
 }
