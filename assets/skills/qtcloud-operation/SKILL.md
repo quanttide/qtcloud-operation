@@ -5,7 +5,7 @@ description: 量潮产品运营云的收录与提炼规程。把口述原话切�
 
 # qtcloud-operation
 
-运营云把听到的话变成可回查的证据和可验收的结论。三步：原话进反馈，判断进故事，两边靠关联连起来。写入只走命令行 `qtcloud-operation`，默认连生产网关。
+运营云把听到的话变成可回查的证据和可验收的结论。三步：原话进反馈，判断进故事，两边靠关联连起来。写入可走命令行 `qtcloud-operation` 或登录后的 studio（`https://studio.operation.cloud.quanttide.com`），默认连生产网关。
 
 ## 三层各管什么
 
@@ -24,7 +24,7 @@ qtcloud-auth login
 qtcloud-auth whoami
 ```
 
-`list`、`get` 公开可读；`create`、`update`、`delete` 需要登录。默认连 `https://api.quanttide.com/qtcloud-operation`；本地联调带 `--base-url`，令牌可用 `--token` 或环境变量 `QTCLOUD_TOKEN` 覆盖。
+`list`、`get` 公开可读；`create`、`update`、`delete` 需要登录。默认连 `https://api.quanttide.com/qtcloud-operation`；本地联调带 `--base-url`，令牌可用 `--token` 或环境变量 `QTCLOUD_TOKEN` 覆盖。studio 里在右上角粘贴同一访问令牌即可写入。
 
 修改和删除只认建档人，账号对不上返回 `403 not_author`。同一批反馈、故事和关联用同一账号提交。
 

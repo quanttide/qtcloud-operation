@@ -8,7 +8,7 @@
 | `src/lite` | Vite + React + TypeScript | 静态站 + CDN |
 | `src/site` | Vite + React + TypeScript | 静态站 + CDN |
 | `src/provider` | Go 单二进制 | 容器 |
-| `src/studio` | Flutter（Web／桌面） | 静态站 + 桌面包 |
+| `src/studio` | Flutter（Web／桌面） | 静态站（`studio.operation.cloud.quanttide.com`，`studio/*` tag） |
 | `docs` | MyST 文档站 | 静态站 |
 
-以上均为待起状态，落位与命名按 DevOps 的 scope 初始化规则。
+各 scope 部署状态见 [STATUS.md](../../STATUS.md)。

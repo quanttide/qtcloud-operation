@@ -14,7 +14,7 @@
 | `src/lite` | Vite + React + TypeScript | 骨架已起，页面待定 |
 | `src/site` | Vite + React + TypeScript | 骨架已起，页面待定 |
 | `src/provider` | Go 单二进制 | 骨架已起，端点待定 |
-| `src/studio` | Flutter（Web／桌面包） | 两条导航与卡片已起，只读接 provider |
+| `src/studio` | Flutter（Web／桌面包） | 两条导航与卡片已起，读写对齐 cli，已上线 |
 | `docs` | MyST 文档站 | 已起站 |
 
 ## 纪律
