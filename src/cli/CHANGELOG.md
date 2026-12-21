@@ -4,9 +4,14 @@
 
 ## [Unreleased]
 
+## [0.1.1-alpha.1] - 2026-12-21
+
+首个 alpha。在 0.1.0 基础上增加质检规则子命令，对齐 provider `/rules`。
+
 ### 新增
 
 - `rule` 子命令：`list`（可选 `--target`）/ `get` / `create` / `update` / `delete`，对齐 provider `/rules` 质检规则接口；字段 `target`、`key`、`title`、`question`、`severity`，`update` 整条替换可编辑字段。
+- `rule list --target` 接 provider `/rules?target=` 过滤；API 网关已补 `target` 查询参数映射。
 
 ## [0.1.0] - 2026-12-21
 

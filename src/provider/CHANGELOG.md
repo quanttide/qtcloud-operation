@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.1-alpha.2] - 2026-12-21
+
+### 修复
+
+- 线上 API 网关 `/qtcloud-operation/rules` 列表补 `target` 查询参数声明与映射，`GET /rules?target=feedback|story|relation` 的过滤不再被网关丢弃，非法 target 恢复 `400 invalid_request`；provider 接口与数据与 `0.1.1-alpha.1` 一致。
+
 ## [0.1.1-alpha.1] - 2026-12-21
 
 ### 新增

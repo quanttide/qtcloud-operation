@@ -6,6 +6,12 @@
 
 ### Added
 
+- cli `0.1.1-alpha.1`：新增 `rule` 子命令（`list`／`get`／`create`／`update`／`delete`），对齐 provider `/rules` 质检规则接口，`rule list` 支持 `--target` 过滤
+
+- provider `0.1.1-alpha.1`：质检规则落 OSS 并加 `/rules` 编辑接口，反馈、故事、关联写入前接 DeepSeek 质检拦截
+
+- provider `0.1.1-alpha.2`：API 网关 `/rules` 列表补 `target` 查询参数映射；provider 接口与数据与 `0.1.1-alpha.1` 一致
+
 - studio `0.1.0-beta.1`：侧边导航改为反馈、故事两个基本单元；功能对齐 cli（反馈／故事 CRUD、关联维护、平台层 `business`／`product`、qtcloud-auth 令牌登录）；标准库 `quanttide_operation` 0.1.2；补 Flutter Web、`deploy-studio.yml` 与 `studio.tf`（线上 `studio.operation.cloud.quanttide.com`）
 
 - provider `0.1.0`、cli `0.1.0`：**首个正式版**。`/feedbacks`、`/stories`、`/relations` 三条路径冻结，cli 三套子命令齐；线上数据 24 条反馈、23 条故事、24 条关联

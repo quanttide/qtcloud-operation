@@ -7,10 +7,10 @@
 
 | Scope | 最新版本 | 状态 |
 | :--- | :--- | :--- |
-| CLI (`src/cli`) | 0.1.0 | `feedback`、`story`、`relation` 三个子命令各 list/get/create/update/delete（relation 无 update），模型复用标准库 v0.1.2，`get` 展示审计行，`--business`／`--product` 写平台层标记 |
+| CLI (`src/cli`) | 0.1.1-alpha.1 | `feedback`、`story`、`relation`、`rule` 四个子命令各 list/get/create/update/delete（relation 无 update），模型复用标准库 v0.1.2，`get` 展示审计行，`--business`／`--product` 写平台层标记；`rule` 对齐 provider `/rules`（`list` 可按 `--target` 过滤） |
 | Lite (`src/lite`) | 0.1.0-alpha.3 | 「反馈」页接 provider，反馈模型复用标准库 |
 | Site (`src/site`) | — | 骨架已起，页面未定 |
-| Provider (`src/provider`) | 0.1.0 | 反馈、用户故事、反馈—故事关联三套 CRUD + 账号系统：读公开，写需登录用户，改删限本人；平台层可选 business／product |
+| Provider (`src/provider`) | 0.1.1-alpha.2 | 反馈、用户故事、反馈—故事关联、质检规则四套接口 + 账号系统：读公开，写需登录用户，反馈/故事/关联改删限本人；平台层可选 business／product；质检规则存 OSS，写入前调 DeepSeek 拦截不合格内容 |
 | Studio (`src/studio`) | 0.1.0-beta.1 | 反馈、故事两条导航，读写对齐 cli（含关联维护、令牌登录）；线上 `studio.operation.cloud.quanttide.com`；标准库 0.1.2 |
 | Docs (`docs`) | — | 已起站，内容待补 |
 
