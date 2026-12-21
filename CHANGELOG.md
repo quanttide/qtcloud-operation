@@ -6,6 +6,8 @@
 
 ### Added
 
+- studio `0.1.0-beta.8`：修正地图详情页全宽与左对齐
+
 - studio `0.1.0-beta.7`：地图详情改为独立页面，横轴旅程、纵向层级，故事为轻量单元格；编辑与删除收进右上角菜单；质检规则补 `map` 对象层
 
 - core `packages/go v0.1.0-alpha.6`：`storage.NewID` 改生成 UUID v4，记录 id 对齐规格；provider 升依赖，反馈／故事／关联／规则的新建 id 改为 UUID，存量 hex 不改写

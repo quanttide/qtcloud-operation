@@ -440,11 +440,12 @@ class _MapDetailPageState extends State<MapDetailPage> {
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _header(),
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Padding(
                     padding: EdgeInsets.fromLTRB(24, 14, 24, 0),
@@ -456,7 +457,12 @@ class _MapDetailPageState extends State<MapDetailPage> {
                       ),
                     ),
                   ),
-                  Expanded(child: _board()),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 0, 24),
+                      child: _board(),
+                    ),
+                  ),
                 ],
               ),
             ),
