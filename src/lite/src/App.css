@@ -4,6 +4,14 @@
   padding: 1.5rem;
 }
 
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
 .sub {
   color: var(--ink-soft);
 }
@@ -109,9 +117,60 @@
 }
 
 .login input {
-  flex: 1 1 240px;
+  flex: 1 1 120px;
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--line);
   border-radius: 6px;
   font: inherit;
+}
+
+.login .error {
+  flex-basis: 100%;
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.compose {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 1.25rem 0;
+}
+
+.compose h2 {
+  margin: 0 0 0.35rem;
+}
+
+.compose textarea {
+  width: 100%;
+  margin-top: 0.65rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.composeFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.65rem;
+}
+
+.tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ok {
+  color: #1a7f37;
 }

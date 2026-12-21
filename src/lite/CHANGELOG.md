@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 账号密码登录：接 qtcloud-auth（`quanttide-auth`、`react-quanttide-auth` 0.1.2，`POST /oauth/token`），顶栏「账号 / 密码」登录、退出与账号信息重载；登录态存 localStorage，与 studio 各存一份。未登录可读，写需登录。
+- 写一条反馈：原话提交到 `POST /feedbacks`，成功后插到列表最前；被质检拦截时显示 provider 的拒绝理由，令牌失效退回未登录。
+
 ### 变更
 
 - 反馈模型改用产品运营标准库 `quanttide-operation` 的 `Feedback`（id、content）；随 provider 去掉 title／description／审计字段，卡片改展示原话摘要，「我的」页与账号过滤移除。

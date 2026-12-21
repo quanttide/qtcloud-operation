@@ -8,4 +8,4 @@
 
 ## 现状
 
-scope 内尚无代码。交付物的形态、物料与 studio 的交接方式待定。
+Vite + React + TypeScript，一页「反馈」：卡片读 `GET /feedbacks`，原话写 `POST /feedbacks`。登录走 qtcloud-auth 账号密码（`react-quanttide-auth`），未登录可读、写需登录；登录态与 studio 不互通，各存各的 localStorage。物料仍待定，数据来自 provider，页面不内置内容。
